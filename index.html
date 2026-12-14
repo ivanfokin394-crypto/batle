@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WORLD DOMINION 2D — Реалистичная Геополитическая Стратегия</title>
+<title>WORLD DOMINION 2D — Realistic Combat Edition v3.0</title>
 <style>
   :root {
     --bg: #080d17;
@@ -18,35 +18,31 @@
     --danger: #ef4444;
     --stars: #f59e0b;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
   body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-
   .top-bar {
     background: var(--panel); border-bottom: 1px solid var(--panel-border);
     padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
     font-size: 12px; z-index: 10; flex-wrap: wrap; gap: 6px;
   }
   .nation-badge { font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 5px; }
+  .flag-preview { width: 22px; height: 14px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.25); display: inline-block; }
   .res-group { display: flex; gap: 8px; font-weight: 600; }
   .res-item { display: flex; align-items: center; gap: 3px; background: rgba(0,0,0,0.3); padding: 3px 7px; border-radius: 6px; }
   .gold { color: var(--gold); }
   .oil { color: var(--oil); }
   .happy { color: var(--happy); }
-
   .news-ticker {
     background: #0c1322; border-bottom: 1px solid var(--panel-border);
     padding: 4px 10px; font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-
   .main-area { flex: 1; position: relative; overflow-y: auto; }
   .tab-content { display: none; height: 100%; padding: 12px; padding-bottom: 70px; }
   .tab-content.active { display: block; }
   #tab-map { padding: 0; overflow: hidden; position: relative; }
-
   canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
 
-  /* Кнопки зума и центрирования поверх карты */
   .map-controls {
     position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
   }
@@ -69,7 +65,6 @@
   .close-btn { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
   .sector-stats { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
   .sector-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
   .btn {
     border: none; border-radius: 8px; padding: 9px 12px; font-weight: 600; font-size: 13px;
     cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -80,7 +75,6 @@
   .btn-stars { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
   .btn-sm { padding: 6px 10px; font-size: 12px; }
   .btn-full { width: 100%; }
-
   .card {
     background: var(--panel); border: 1px solid var(--panel-border);
     border-radius: 12px; padding: 12px; margin-bottom: 12px;
@@ -90,13 +84,11 @@
   .row:last-child { border-bottom: none; }
   .row-info { font-size: 13px; }
   .row-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
   input[type="range"] { width: 100%; margin: 8px 0; accent-color: var(--accent); }
   select, input[type="text"] {
     width: 100%; padding: 8px 10px; border-radius: 8px; background: #0f172a;
     border: 1px solid #334155; color: var(--text); font-size: 13px; margin-top: 4px;
   }
-
   .bottom-nav {
     position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
     background: var(--panel); border-top: 1px solid var(--panel-border);
@@ -108,25 +100,46 @@
   }
   .nav-btn.active { color: var(--accent); font-weight: 700; }
   .nav-icon { font-size: 18px; }
-
   .modal-overlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.88);
     display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
   }
   .modal-box {
     background: var(--panel); border: 1px solid var(--accent); border-radius: 14px;
-    padding: 18px; width: 100%; max-width: 380px;
+    padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto;
   }
   .modal-box h2 { font-size: 18px; margin-bottom: 8px; color: var(--accent); }
   .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.4; }
   .badge-shield { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+
+  /* Flag constructor */
+  .flag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .flag-opt {
+    height: 34px; border-radius: 6px; border: 2px solid transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .flag-opt.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.3); }
+  .color-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+  .color-opt { height: 28px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+  .color-opt.selected { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .flag-preview-big {
+    height: 48px; border-radius: 8px; margin: 8px 0; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; border: 1px solid rgba(255,255,255,0.2);
+  }
+  .speed-controls { position: absolute; top: 12px; left: 12px; z-index: 15; display: flex; gap: 6px; }
+  .speed-btn {
+    width: 34px; height: 34px; border-radius: 8px; background: rgba(17,25,44,0.9);
+    border: 1px solid var(--panel-border); color: var(--text); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .speed-btn.active { background: var(--accent); color: #0f172a; }
 </style>
 </head>
 <body>
-
   <div class="top-bar">
     <div class="nation-badge">
-      <span>🚩</span> <span id="ui-nation-name">Держава</span>
+      <span class="flag-preview" id="ui-flag-preview"></span>
+      <span id="ui-nation-name">Держава</span>
       <span id="ui-shield-badge" class="badge-shield" style="display:none;">🛡️ Щит</span>
     </div>
     <div class="res-group">
@@ -135,21 +148,22 @@
       <div class="res-item happy">😊 <span id="ui-happy">85%</span></div>
     </div>
   </div>
-
   <div class="news-ticker" id="news-ticker">📡 Спутник: Реалистичная топографическая карта мира загружена.</div>
-
   <div class="main-area">
-    
-    <!-- ВКЛАДКА 1: РЕАЛИСТИЧНАЯ КАРТА МИРА -->
+    <!-- ВКЛАДКА 1: КАРТА -->
     <div id="tab-map" class="tab-content active">
       <canvas id="worldCanvas"></canvas>
-
+      <div class="speed-controls">
+        <button class="speed-btn" onclick="setSpeed(0)" title="Пауза">⏸</button>
+        <button class="speed-btn active" onclick="setSpeed(1)" title="1x">1x</button>
+        <button class="speed-btn" onclick="setSpeed(2)" title="2x">2x</button>
+        <button class="speed-btn" onclick="setSpeed(4)" title="4x">4x</button>
+      </div>
       <div class="map-controls">
         <button class="map-ctrl-btn" onclick="zoomMap(1.25)" title="Приблизить">+</button>
         <button class="map-ctrl-btn" onclick="zoomMap(0.8)" title="Отдалить">−</button>
         <button class="map-ctrl-btn" onclick="centerOnCapital()" title="К столице">🎯</button>
       </div>
-      
       <div class="sector-card" id="sector-card">
         <div class="sector-header">
           <div class="sector-title" id="sc-title">Провинция</div>
@@ -159,7 +173,6 @@
         <div class="sector-actions" id="sc-actions"></div>
       </div>
     </div>
-
     <!-- ВКЛАДКА 2: ГОСУДАРСТВО -->
     <div id="tab-state" class="tab-content">
       <div class="card">
@@ -171,149 +184,125 @@
           <option value="technocracy">Технократия (+35% к добыче нефти и урана)</option>
         </select>
       </div>
-
       <div class="card">
         <h3>📊 Налоги и Общество (Стабильность: <span id="st-happy-val">85%</span>)</h3>
         <div class="row-sub">Ставка налога: <b id="tax-val" style="color:var(--gold)">20%</b></div>
         <input type="range" id="tax-slider" min="5" max="50" value="20" oninput="updateTax(this.value)">
         <div class="row-sub" id="st-status-text" style="color:var(--happy)">Общество стабильно. Заводы работают на 100%.</div>
       </div>
-
       <div class="card">
         <h3>🏗️ Инфраструктура и Экономика</h3>
         <div class="row">
-          <div class="row-info">
-            <b>Промышленный завод</b> (Ур. <span id="bld-factory">1</span>)
-            <div class="row-sub">+12 Золота/сек к бюджету</div>
-          </div>
+          <div class="row-info"><b>Промышленный завод</b> (Ур. <span id="bld-factory">1</span>)
+            <div class="row-sub">+12 Золота/сек к бюджету</div></div>
           <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('factory')">Улучшить (<span id="cost-factory">250</span> 💰)</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Нефтяная вышка / ГЭС</b> (Ур. <span id="bld-oil">1</span>)
-            <div class="row-sub">+5 Нефти/сек (нужна для техники)</div>
-          </div>
+          <div class="row-info"><b>Нефтяная вышка / ГЭС</b> (Ур. <span id="bld-oil">1</span>)
+            <div class="row-sub">+5 Нефти/сек (нужна для техники)</div></div>
           <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('oil')">Улучшить (<span id="cost-oil">300</span> 💰)</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Социальный центр</b> (Ур. <span id="bld-social">1</span>)
-            <div class="row-sub">Удерживает стабильность при высоких налогах</div>
-          </div>
+          <div class="row-info"><b>Социальный центр</b> (Ур. <span id="bld-social">1</span>)
+            <div class="row-sub">Удерживает стабильность при высоких налогах</div></div>
           <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('social')">Улучшить (<span id="cost-social">200</span> 💰)</button>
         </div>
       </div>
     </div>
-
-    <!-- ВКЛАДКА 3: АРМИЯ И ФЛОТ -->
+    <!-- ВКЛАДКА 3: АРМИЯ -->
     <div id="tab-army" class="tab-content">
       <div class="card">
         <h3>⚔️ Военная мощь: <span id="army-power" style="color:var(--gold)">120</span></h3>
         <div class="row-sub">Учитывайте рельеф: танки вязнут в горах, для атаки через проливы нужен флот!</div>
       </div>
-
       <div class="card">
         <h3>🪖 Вооруженные силы</h3>
         <div class="row">
-          <div class="row-info">
-            <b>Пехота</b> (<span id="unit-inf">10</span> шт.)
-            <div class="row-sub">Сила: 10 • +50% защиты в горах</div>
-          </div>
+          <div class="row-info"><b>Пехота</b> (<span id="unit-inf">10</span> шт.)
+            <div class="row-sub">Сила: 10 • +50% защиты в горах</div></div>
           <button class="btn btn-primary btn-sm" onclick="buyUnit('inf')">Нанять (80 💰)</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Бронетехника (Танки)</b> (<span id="unit-tank">2</span> шт.)
-            <div class="row-sub">Сила: 35 • Мощны на равнинах</div>
-          </div>
+          <div class="row-info"><b>Бронетехника (Танки)</b> (<span id="unit-tank">2</span> шт.)
+            <div class="row-sub">Сила: 35 • Мощны на равнинах</div></div>
           <button class="btn btn-primary btn-sm" onclick="buyUnit('tank')">Нанять (200 💰 30 🛢️)</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Морской флот</b> (<span id="unit-navy">1</span> шт.)
-            <div class="row-sub">Сила: 40 • Десант через моря и реки</div>
-          </div>
+          <div class="row-info"><b>Морской флот</b> (<span id="unit-navy">1</span> шт.)
+            <div class="row-sub">Сила: 40 • Десант через моря и реки</div></div>
           <button class="btn btn-primary btn-sm" onclick="buyUnit('navy')">Построить (250 💰 40 🛢️)</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Стратегическая авиация</b> (<span id="unit-air">0</span> шт.)
-            <div class="row-sub">Сила: 60 • Игнорирует любой рельеф</div>
-          </div>
+          <div class="row-info"><b>Стратегическая авиация</b> (<span id="unit-air">0</span> шт.)
+            <div class="row-sub">Сила: 60 • Игнорирует любой рельеф</div></div>
           <button class="btn btn-primary btn-sm" onclick="buyUnit('air')">Построить (400 💰 70 🛢️)</button>
         </div>
       </div>
+      <div class="card">
+        <h3>🚀 Ракетное вооружение</h3>
+        <div class="row">
+          <div class="row-info"><b>Тактические ракеты</b> (<span id="unit-missile">0</span> шт.)
+            <div class="row-sub">Мощный удар по провинции (расходуется)</div></div>
+          <button class="btn btn-danger btn-sm" onclick="buyUnit('missile')">Закупить (500 💰 100 🛢️)</button>
+        </div>
+      </div>
     </div>
-
-    <!-- ВКЛАДКА 4: ПОЛИТИКА, РЕЙТИНГ И ДОНАТ -->
+    <!-- ВКЛАДКА 4: МИР -->
     <div id="tab-world" class="tab-content">
       <div class="card">
         <h3>⭐ Спецвозможности (Telegram Stars)</h3>
         <div class="row">
-          <div class="row-info">
-            <b>Гиперзвуковой комплекс «Авангард»</b>
-            <div class="row-sub">+300 к военной мощи навсегда</div>
-          </div>
+          <div class="row-info"><b>Гиперзвуковой комплекс «Авангард»</b>
+            <div class="row-sub">+300 к военной мощи навсегда</div></div>
           <button class="btn btn-stars btn-sm" onclick="buyStarsItem('hyper', 25)">25 ⭐</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Купол ПВО / Дипломатический щит</b>
-            <div class="row-sub">Защита ваших земель от атак на 12 часов</div>
-          </div>
+          <div class="row-info"><b>Купол ПВО / Дипломатический щит</b>
+            <div class="row-sub">Защита ваших земель от атак на 12 часов</div></div>
           <button class="btn btn-stars btn-sm" onclick="buyStarsItem('shield', 20)">20 ⭐</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Госпропаганда и Праздник</b>
-            <div class="row-sub">Мгновенно поднимает стабильность до 100%</div>
-          </div>
+          <div class="row-info"><b>Госпропаганда и Праздник</b>
+            <div class="row-sub">Мгновенно поднимает стабильность до 100%</div></div>
           <button class="btn btn-stars btn-sm" onclick="buyStarsItem('happy', 10)">10 ⭐</button>
         </div>
         <div class="row">
-          <div class="row-info">
-            <b>Внешний золотой резерв</b>
-            <div class="row-sub">+2 500 Золота и +500 Нефти в казну</div>
-          </div>
+          <div class="row-info"><b>Внешний золотой резерв</b>
+            <div class="row-sub">+2 500 Золота и +500 Нефти в казну</div></div>
           <button class="btn btn-stars btn-sm" onclick="buyStarsItem('res', 15)">15 ⭐</button>
         </div>
       </div>
-
       <div class="card">
         <h3>🏆 Мировой рейтинг держав</h3>
         <div id="leaderboard-list"></div>
       </div>
     </div>
-
   </div>
-
   <div class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('map', this)">
-      <span class="nav-icon">🗺️</span><span>Карта</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('state', this)">
-      <span class="nav-icon">🏛️</span><span>Государство</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('army', this)">
-      <span class="nav-icon">⚔️</span><span>Армия</span>
-    </button>
-    <button class="nav-btn" onclick="switchTab('world', this)">
-      <span class="nav-icon">⭐</span><span>Мир и Топ</span>
-    </button>
+    <button class="nav-btn active" onclick="switchTab('map', this)"><span class="nav-icon">🗺️</span><span>Карта</span></button>
+    <button class="nav-btn" onclick="switchTab('state', this)"><span class="nav-icon">🏛️</span><span>Государство</span></button>
+    <button class="nav-btn" onclick="switchTab('army', this)"><span class="nav-icon">⚔️</span><span>Армия</span></button>
+    <button class="nav-btn" onclick="switchTab('world', this)"><span class="nav-icon">⭐</span><span>Мир и Топ</span></button>
   </div>
 
+  <!-- Стартовое модальное окно с конструктором флага -->
   <div class="modal-overlay" id="start-modal">
     <div class="modal-box">
       <h2>🌍 Основание государства</h2>
-      <p>Добро пожаловать на реалистичную карту материков, океанов, речных долин и горных хребтов. Выберите название своей страны и начните экспансию.</p>
+      <p>Добро пожаловать на реалистичную карту материков, океанов, речных долин и горных хребтов. Создайте свой флаг, выберите название и начните экспансию.</p>
       <label style="font-size:12px; color:var(--muted);">Название вашей державы:</label>
       <input type="text" id="input-nation-name" placeholder="Например: Северная Федерация" maxlength="20">
-      <br><br>
+      <label style="font-size:12px; color:var(--muted); display:block; margin-top:10px;">Цвет флага:</label>
+      <div class="color-grid" id="color-grid"></div>
+      <label style="font-size:12px; color:var(--muted); display:block; margin-top:6px;">Герб / Эмблема:</label>
+      <div class="flag-grid" id="flag-grid"></div>
+      <div class="flag-preview-big" id="flag-preview-big"></div>
       <button class="btn btn-primary btn-full" onclick="startGame()">Основать государство</button>
     </div>
   </div>
 
 <script>
+// ===== TELEGRAM =====
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) {
   tg.expand();
@@ -322,49 +311,56 @@ if (tg) {
   }
 }
 
+// ===== STATE =====
 let state = {
   nationName: "Новая Держава",
   color: "#10b981",
+  emblem: "⚔️",
   gold: 600,
   oil: 150,
   tax: 20,
   gov: "democracy",
   shieldUntil: 0,
   buildings: { factory: 1, oil: 1, social: 1 },
-  units: { inf: 10, tank: 2, navy: 1, air: 0 },
+  units: { inf: 10, tank: 2, navy: 1, air: 0, missile: 0 },
   bonusPower: 0,
   provinces: [],
-  capitalId: null
+  capitalId: null,
+  happiness: 85
 };
 
 const bots = [
-  { id: 'bot1', name: 'Империя Атлантис', color: '#ef4444', power: 190 },
-  { id: 'bot2', name: 'Техно-Союз', color: '#8b5cf6', power: 290 },
-  { id: 'bot3', name: 'Южный Конгломерат', color: '#f97316', power: 140 },
-  { id: 'bot4', name: 'Свободный Полис', color: '#06b6d4', power: 380 }
+  { id: 'bot1', name: 'Империя Атлантис', color: '#ef4444', emblem: '🔱', power: 190, gold: 800, oil: 200 },
+  { id: 'bot2', name: 'Техно-Союз', color: '#8b5cf6', emblem: '⚙️', power: 290, gold: 1200, oil: 350 },
+  { id: 'bot3', name: 'Южный Конгломерат', color: '#f97316', emblem: '🔥', power: 140, gold: 600, oil: 150 },
+  { id: 'bot4', name: 'Свободный Полис', color: '#06b6d4', emblem: '⚜️', power: 380, gold: 1500, oil: 400 }
 ];
 
-// Параметры реалистичного мира (2000 x 1400 пикселей)
+// ===== WORLD =====
 const WORLD_W = 2000;
 const WORLD_H = 1400;
-let terrainCanvas = document.createElement('canvas'); // Кэш ландшафта для быстрой отрисовки без лагов
+let terrainCanvas = document.createElement('canvas');
 terrainCanvas.width = WORLD_W;
 terrainCanvas.height = WORLD_H;
-
 let provinces = [];
 let rivers = [];
 let selectedProv = null;
-
-// Камера и зум
 let camX = 0, camY = 0, camZoom = 0.85;
 let isDragging = false, dragStartX = 0, dragStartY = 0;
+let gameSpeed = 1;
+let lastFrame = performance.now();
+let gameTime = 0;
 
-// Генератор шума Перлина / фрактального рельефа
+// ===== EFFECTS (частицы, взрывы, снаряды) =====
+let effects = [];      // {type:'explosion'|'smoke'|'flash'|'fire', x,y, life, maxLife, ...}
+let projectiles = [];  // {type:'missile'|'shell'|'tracer', fromX,fromY,toX,toY, t, dur, color, owner}
+let movingUnits = [];  // {type:'tank'|'ship'|'inf'|'air', fromX,fromY,toX,toY, t, dur, color, emblem, provId, owner}
+
+// ===== NOISE =====
 function hash2D(x, y) {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
   return n - Math.floor(n);
 }
-
 function valueNoise(x, y) {
   const ix = Math.floor(x), iy = Math.floor(y);
   const fx = x - ix, fy = y - iy;
@@ -376,7 +372,6 @@ function valueNoise(x, y) {
   const d = hash2D(ix + 1, iy + 1);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
-
 function fbm(x, y) {
   let v = 0, amp = 0.5, freq = 1;
   for (let i = 0; i < 4; i++) {
@@ -386,52 +381,46 @@ function fbm(x, y) {
   }
   return v;
 }
-
 function getElevation(wx, wy) {
-  // Формируем 3 крупных материка и архипелаг островов
   const nx = wx / WORLD_W;
   const ny = wy / WORLD_H;
   const n = fbm(nx * 5.5 + 1.2, ny * 4.2 + 3.4);
-  
-  // Ослабляем высоту к краям карты, чтобы вокруг был океан
   const edgeX = Math.sin(nx * Math.PI);
   const edgeY = Math.sin(ny * Math.PI);
   const mask = Math.pow(edgeX * edgeY, 0.35);
   return n * mask * 1.25;
 }
 
-// Отрисовка реалистичного рельефа (глубокий океан, шельф, пляжи, равнины, леса, горы со снежными пиками)
+// ===== TERRAIN =====
 function buildRealisticTerrain() {
   const tctx = terrainCanvas.getContext('2d');
-  const step = 4; // разрешение сетки рельефа (оптимально для скорости и детализации)
-
+  const step = 4;
   for (let y = 0; y < WORLD_H; y += step) {
     for (let x = 0; x < WORLD_W; x += step) {
       const e = getElevation(x, y);
-      let color = '#0a2540'; // Глубокий океан
-
-      if (e > 0.78) color = '#cbd5e1';       // Заснеженные вершины гор
-      else if (e > 0.66) color = '#64748b';  // Высокие скалистые горы
-      else if (e > 0.54) color = '#1e4620';  // Густые хвойные леса / предгорья
-      else if (e > 0.42) color = '#2d6a32';  // Равнины и луга
-      else if (e > 0.37) color = '#a39e72';  // Прибрежная полоса / песок
-      else if (e > 0.31) color = '#0e4d78';  // Мелководье / шельф
-      else if (e > 0.22) color = '#0b3859';  // Море
-
+      let color = '#0a2540';
+      if (e > 0.78) color = '#e2e8f0';
+      else if (e > 0.70) color = '#cbd5e1';
+      else if (e > 0.66) color = '#64748b';
+      else if (e > 0.60) color = '#475569';
+      else if (e > 0.54) color = '#1e4620';
+      else if (e > 0.48) color = '#2d6a32';
+      else if (e > 0.42) color = '#3d7a3f';
+      else if (e > 0.37) color = '#a39e72';
+      else if (e > 0.31) color = '#0e4d78';
+      else if (e > 0.22) color = '#0b3859';
       tctx.fillStyle = color;
       tctx.fillRect(x, y, step, step);
     }
   }
-
-  // Генерируем извилистые реки, текущие с гор в океан
+  // Rivers
   rivers = [];
-  for (let r = 0; r < 14; r++) {
+  for (let r = 0; r < 18; r++) {
     let rx = 200 + hash2D(r, 1) * (WORLD_W - 400);
     let ry = 150 + hash2D(r, 2) * (WORLD_H - 300);
-    if (getElevation(rx, ry) < 0.55) continue; // Реки начинаются в горах/холмах
-
+    if (getElevation(rx, ry) < 0.55) continue;
     let path = [{ x: rx, y: ry }];
-    for (let s = 0; s < 60; s++) {
+    for (let s = 0; s < 70; s++) {
       let bestX = rx, bestY = ry, minE = getElevation(rx, ry);
       for (let a = 0; a < 8; a++) {
         const ang = (a / 8) * Math.PI * 2 + hash2D(s, a) * 0.4;
@@ -443,27 +432,27 @@ function buildRealisticTerrain() {
       if (bestX === rx && bestY === ry) break;
       rx = bestX; ry = bestY;
       path.push({ x: rx, y: ry });
-      if (minE < 0.36) break; // Впала в море
+      if (minE < 0.36) break;
     }
     if (path.length > 6) rivers.push(path);
   }
-
-  // Рисуем реки на кэш-канвасе
   tctx.lineCap = 'round';
   tctx.lineJoin = 'round';
   rivers.forEach(path => {
     tctx.beginPath();
     tctx.moveTo(path[0].x, path[0].y);
-    for (let i = 1; i < path.length; i++) {
-      tctx.lineTo(path[i].x, path[i].y);
-    }
+    for (let i = 1; i < path.length; i++) tctx.lineTo(path[i].x, path[i].y);
     tctx.strokeStyle = '#1d70b8';
     tctx.lineWidth = 3.5;
     tctx.stroke();
   });
+  // Coast glow
+  // (упрощённо — просто рисуем светлую полосу вдоль берега)
+  const imgData = tctx.getImageData(0, 0, WORLD_W, WORLD_H);
+  // Не будем делать попиксельную обработку — слишком долго для 2000x1400.
 }
 
-// Генерация органических регионов/провинций (диаграмма Вороного с искаженными границами)
+// ===== PROVINCES =====
 function generateProvinces() {
   provinces = [];
   const provNames = [
@@ -472,35 +461,28 @@ function generateProvinces() {
     "Речной Узел", "Серебряный Пик", "Западный Форпост", "Солнечная Степь", "Туманный Залив",
     "Медный Рудник", "Кристальное Озеро", "Высокогорье", "Крайний Рубеж", "Мирная Долина"
   ];
-
-  // Создаем 75 центров провинций на суше и островах
   let seeds = [];
   let attempts = 0;
-  while (seeds.length < 75 && attempts < 2000) {
+  while (seeds.length < 75 && attempts < 3000) {
     attempts++;
     const sx = 120 + hash2D(attempts, 9.1) * (WORLD_W - 240);
     const sy = 100 + hash2D(attempts, 4.7) * (WORLD_H - 200);
     const e = getElevation(sx, sy);
-    if (e < 0.39) continue; // Только на суше
-
-    // Проверяем минимальную дистанцию между столицами провинций
+    if (e < 0.39) continue;
     let tooClose = seeds.some(p => Math.hypot(p.cx - sx, p.cy - sy) < 135);
     if (!tooClose) {
       let terrainName = 'Равнина';
       let defBonus = 5;
       let resBonus = 'Золото';
       let isCoastal = false;
-
-      // Проверяем выход к морю или реке рядом
       for (let a = 0; a < 8; a++) {
         const ang = (a / 8) * Math.PI * 2;
         if (getElevation(sx + Math.cos(ang) * 55, sy + Math.sin(ang) * 55) < 0.37) isCoastal = true;
       }
-
-      if (e > 0.65) { terrainName = 'Горный регион'; defBonus = 50; resBonus = 'Редкие металлы'; }
-      else if (e > 0.53) { terrainName = 'Лесной край'; defBonus = 20; resBonus = 'Древесина и Золото'; }
-      else if (isCoastal) { terrainName = 'Прибрежная провинция'; defBonus = 10; resBonus = 'Морская торговля'; }
-
+      if (e > 0.68) { terrainName = 'Горный регион'; defBonus = 60; resBonus = 'Редкие металлы'; }
+      else if (e > 0.56) { terrainName = 'Лесной край'; defBonus = 25; resBonus = 'Древесина и Золото'; }
+      else if (e > 0.46) { terrainName = 'Холмистая равнина'; defBonus = 10; resBonus = 'Зерно'; }
+      else if (isCoastal) { terrainName = 'Прибрежная провинция'; defBonus = 15; resBonus = 'Морская торговля'; }
       seeds.push({
         id: seeds.length,
         name: provNames[seeds.length % provNames.length] + " #" + (seeds.length + 1),
@@ -508,12 +490,11 @@ function generateProvinces() {
         terrainName, defBonus, resBonus, isCoastal,
         poly: [],
         owner: null, ownerName: 'Независимая земля', ownerColor: null,
-        garrison: 45 + Math.floor(hash2D(sx, sy) * 65)
+        garrison: 45 + Math.floor(hash2D(sx, sy) * 65),
+        elevation: e
       });
     }
   }
-
-  // Строим реалистичные ломаные границы (полигоны) для каждой провинции
   seeds.forEach(p => {
     const rays = 24;
     let pts = [];
@@ -523,10 +504,7 @@ function generateProvinces() {
       while (dist < 140) {
         const tx = p.cx + Math.cos(ang) * dist;
         const ty = p.cy + Math.sin(ang) * dist;
-        // Останавливаем границу у береговой линии океана
         if (getElevation(tx, ty) < 0.37) break;
-
-        // Останавливаем границу на полпути к соседней провинции + добавляем естественный изгиб
         const wobble = (fbm(tx * 0.015, ty * 0.015) - 0.5) * 28;
         const myDist = dist + wobble;
         let closerToOther = seeds.some(other => other.id !== p.id && Math.hypot(tx - other.cx, ty - other.cy) < myDist);
@@ -537,36 +515,37 @@ function generateProvinces() {
     }
     p.poly = pts;
   });
-
   provinces = seeds;
-
-  // Назначаем стартовые владения ботам
+  // Bots start
   bots.forEach((b, idx) => {
-    const target = provinces[(idx + 1) * 12];
+    const target = provinces[(idx + 1) * 12 % provinces.length];
     if (target) {
       target.owner = b.id; target.ownerName = b.name; target.ownerColor = b.color; target.garrison = b.power;
     }
   });
 }
 
+// ===== GAME START =====
 function startGame() {
   const inputName = document.getElementById('input-nation-name').value.trim();
   if (inputName) state.nationName = inputName;
   document.getElementById('ui-nation-name').innerText = state.nationName;
   document.getElementById('start-modal').style.display = 'none';
+  document.getElementById('ui-flag-preview').style.background = state.color;
+  document.getElementById('ui-flag-preview').innerText = state.emblem;
 
   buildRealisticTerrain();
   generateProvinces();
 
-  // Выбираем стартовую провинцию игрока в центре материка
-  let startProv = provinces.find(p => !p.owner && p.terrainName !== 'Горный регион') || provinces[0];
+  // Find central land province for player
+  let startProv = provinces.find(p => !p.owner && p.terrainName !== 'Горный регион' && p.elevation > 0.42) || provinces.find(p => !p.owner) || provinces[0];
   state.capitalId = startProv.id;
   claimProvince(startProv);
-
   centerOnCapital();
   state.shieldUntil = Date.now() + 24 * 3600 * 1000;
   updateUI();
   drawMap();
+  requestAnimationFrame(gameLoop);
 }
 
 function claimProvince(prov) {
@@ -583,7 +562,6 @@ function centerOnCapital() {
   const canvas = document.getElementById('worldCanvas');
   camX = canvas.width / 2 - cap.cx * camZoom;
   camY = canvas.height / 2 - cap.cy * camZoom;
-  drawMap();
 }
 
 function zoomMap(factor) {
@@ -592,14 +570,13 @@ function zoomMap(factor) {
   const cy = canvas.height / 2;
   const wx = (cx - camX) / camZoom;
   const wy = (cy - camY) / camZoom;
-
   camZoom = Math.max(0.4, Math.min(2.2, camZoom * factor));
   camX = cx - wx * camZoom;
   camY = cy - wy * camZoom;
   drawMap();
 }
 
-// Рендер реалистичной карты
+// ===== CANVAS =====
 const canvas = document.getElementById('worldCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -610,69 +587,245 @@ function resizeCanvas() {
 }
 window.addEventListener('resize', resizeCanvas);
 
+// ===== DRAW MAP =====
 function drawMap() {
   if (!provinces.length) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Background ocean
+  ctx.fillStyle = '#0a2540';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.save();
   ctx.translate(camX, camY);
   ctx.scale(camZoom, camZoom);
 
-  // 1. Рисуем реалистичный рельеф (океаны, материки, леса, горы, реки)
+  // Terrain
   ctx.drawImage(terrainCanvas, 0, 0);
 
-  // 2. Рисуем политические границы регионов и заливку государств
+  // Provinces
   provinces.forEach(p => {
     if (p.poly.length < 3) return;
     ctx.beginPath();
     ctx.moveTo(p.poly[0].x, p.poly[0].y);
-    for (let i = 1; i < p.poly.length; i++) {
-      ctx.lineTo(p.poly[i].x, p.poly[i].y);
-    }
+    for (let i = 1; i < p.poly.length; i++) ctx.lineTo(p.poly[i].x, p.poly[i].y);
     ctx.closePath();
 
     if (p.ownerColor) {
-      ctx.fillStyle = p.ownerColor + '55'; // Полупрозрачная заливка страны поверх рельефа
+      ctx.fillStyle = p.ownerColor + '45';
       ctx.fill();
       ctx.strokeStyle = p.ownerColor;
       ctx.lineWidth = 2.5;
     } else {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
       ctx.lineWidth = 1.2;
     }
-
     if (selectedProv && selectedProv.id === p.id) {
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.30)';
       ctx.fill();
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 3.5;
     }
     ctx.stroke();
 
-    // 3. Города, столицы и подписи на карте
+    // City / capital
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-
     if (p.id === state.capitalId) {
-      ctx.font = '18px sans-serif';
-      ctx.fillText('⭐', p.cx, p.cy - 4);
+      // Capital star
+      ctx.save();
+      ctx.translate(p.cx, p.cy);
+      ctx.rotate(gameTime * 0.0005);
+      ctx.font = '22px sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText('⭐', 0, 0);
+      ctx.restore();
+      // Flag
+      ctx.font = '14px sans-serif';
+      ctx.fillText(state.emblem, p.cx, p.cy - 16);
       ctx.font = 'bold 11px sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(state.nationName, p.cx, p.cy + 14);
+      ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(state.nationName, p.cx, p.cy + 16);
+      ctx.fillText(state.nationName, p.cx, p.cy + 16);
     } else if (p.owner === 'player') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🚩', p.cx, p.cy);
-    } else if (p.owner) {
       ctx.font = '15px sans-serif';
-      ctx.fillText('🏰', p.cx, p.cy - 3);
+      ctx.fillText(state.emblem, p.cx, p.cy - 2);
+      ctx.font = '10px sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.lineWidth = 2;
+      ctx.strokeText(p.name.split(' #')[0], p.cx, p.cy + 12);
+      ctx.fillText(p.name.split(' #')[0], p.cx, p.cy + 12);
+    } else if (p.owner) {
+      const bot = bots.find(b => b.id === p.owner);
+      ctx.font = '15px sans-serif';
+      ctx.fillText(bot ? bot.emblem : '🏰', p.cx, p.cy - 2);
       ctx.font = 'bold 10px sans-serif';
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(p.ownerName, p.cx, p.cy + 12);
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.lineWidth = 2;
+      const nm = p.ownerName.length > 12 ? p.ownerName.substring(0, 12) + '…' : p.ownerName;
+      ctx.strokeText(nm, p.cx, p.cy + 12);
+      ctx.fillText(nm, p.cx, p.cy + 12);
     } else {
-      // Небольшая точка города в независимой провинции
       ctx.beginPath();
       ctx.arc(p.cx, p.cy, 3.5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fill();
+      ctx.font = '9px sans-serif';
+      ctx.fillStyle = 'rgba(226,232,240,0.7)';
+      ctx.fillText(p.name.split(' #')[0], p.cx, p.cy + 12);
+    }
+  });
+
+  // Projectiles
+  projectiles.forEach(pr => {
+    const t = pr.t;
+    const x = pr.fromX + (pr.toX - pr.fromX) * t;
+    const y = pr.fromY + (pr.toY - pr.fromY) * t;
+    if (pr.type === 'missile') {
+      // Rocket with trail
+      ctx.save();
+      ctx.translate(x, y);
+      const ang = Math.atan2(pr.toY - pr.fromY, pr.toX - pr.fromX);
+      ctx.rotate(ang);
+      // Smoke trail
+      for (let i = 1; i <= 6; i++) {
+        const backX = -i * 8;
+        ctx.beginPath();
+        ctx.arc(backX, 0, 3 + i * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(200,200,200,' + (0.35 - i * 0.05) + ')';
+        ctx.fill();
+      }
+      // Rocket body
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -3);
+      ctx.lineTo(-6, 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-10, -2, 4, 4);
+      // Fire
+      ctx.beginPath();
+      ctx.arc(-8, 0, 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.9)';
+      ctx.fill();
+      ctx.restore();
+    } else if (pr.type === 'shell') {
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      ctx.fill();
+    } else if (pr.type === 'tracer') {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = pr.color || '#fbbf24';
+      ctx.fill();
+    }
+  });
+
+  // Moving units
+  movingUnits.forEach(u => {
+    const t = u.t;
+    const x = u.fromX + (u.toX - u.fromX) * t;
+    const y = u.fromY + (u.toY - u.fromY) * t;
+    ctx.save();
+    ctx.translate(x, y);
+    if (u.type === 'tank') {
+      // Tank
+      ctx.rotate(Math.atan2(u.toY - u.fromY, u.toX - u.fromX));
+      ctx.fillStyle = u.color;
+      ctx.fillRect(-12, -7, 24, 14);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-10, -10, 20, 4);
+      ctx.fillRect(-10, 6, 20, 4);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, -2, 14, 4);
+      ctx.beginPath();
+      ctx.arc(-2, 0, 5, 0, Math.PI * 2);
+      ctx.fillStyle = u.color;
+      ctx.fill();
+    } else if (u.type === 'ship') {
+      // Ship
+      ctx.rotate(Math.atan2(u.toY - u.fromY, u.toX - u.fromX));
+      ctx.fillStyle = u.color;
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-10, -6);
+      ctx.lineTo(-14, 0);
+      ctx.lineTo(-10, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-4, -2, 8, 4);
+    } else if (u.type === 'inf') {
+      // Infantry
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fillStyle = u.color;
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-1, -8, 2, 6);
+    } else if (u.type === 'air') {
+      // Airplane
+      ctx.rotate(Math.atan2(u.toY - u.fromY, u.toX - u.fromX));
+      ctx.fillStyle = u.color;
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(-4, -8);
+      ctx.lineTo(-8, 0);
+      ctx.lineTo(-4, 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  // Effects (explosions, smoke)
+  effects.forEach(e => {
+    const progress = 1 - e.life / e.maxLife;
+    if (e.type === 'explosion') {
+      const radius = e.maxRadius * progress;
+      const alpha = Math.max(0, 1 - progress);
+      // Core flash
+      const grad = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, radius);
+      grad.addColorStop(0, 'rgba(255,255,200,' + (alpha * 0.95) + ')');
+      grad.addColorStop(0.3, 'rgba(255,180,50,' + (alpha * 0.85) + ')');
+      grad.addColorStop(0.6, 'rgba(255,80,20,' + (alpha * 0.6) + ')');
+      grad.addColorStop(1, 'rgba(80,20,0,0)');
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      // Sparks
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + e.seed;
+        const sx = e.x + Math.cos(a) * radius * 0.9;
+        const sy = e.y + Math.sin(a) * radius * 0.9;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3 * (1 - progress), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,200,50,' + alpha + ')';
+        ctx.fill();
+      }
+    } else if (e.type === 'smoke') {
+      const alpha = Math.max(0, 0.45 * (1 - progress));
+      const r = 8 + progress * 22;
+      ctx.beginPath();
+      ctx.arc(e.x + Math.sin(progress * 3 + e.seed) * 8, e.y - progress * 18, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(100,100,100,' + alpha + ')';
+      ctx.fill();
+    } else if (e.type === 'flash') {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.maxRadius * (1 - progress), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,220,' + (1 - progress) * 0.9 + ')';
       ctx.fill();
     }
   });
@@ -680,7 +833,514 @@ function drawMap() {
   ctx.restore();
 }
 
-// Проверка попадания клика внутрь полигона провинции
+// ===== GAME LOOP =====
+function gameLoop(now) {
+  const dt = Math.min(50, now - lastFrame) * gameSpeed;
+  lastFrame = now;
+  gameTime += dt;
+
+  if (dt > 0) {
+    // Update effects
+    effects = effects.filter(e => {
+      e.life -= dt;
+      return e.life > 0;
+    });
+    // Update projectiles
+    projectiles = projectiles.filter(pr => {
+      pr.t += dt / pr.dur;
+      if (pr.t >= 1) {
+        // Hit!
+        spawnExplosion(pr.toX, pr.toY, pr.type === 'missile' ? 55 : 28);
+        // Damage
+        if (pr.provId !== undefined) {
+          const prov = provinces[pr.provId];
+          if (prov) {
+            const dmg = pr.type === 'missile' ? 80 : 25;
+            prov.garrison = Math.max(0, prov.garrison - dmg);
+            if (prov.garrison <= 0 && prov.owner !== pr.owner) {
+              // Capture!
+              captureProvince(prov, pr.owner);
+            }
+          }
+        }
+        return false;
+      }
+      return true;
+    });
+    // Update moving units
+    movingUnits = movingUnits.filter(u => {
+      u.t += dt / u.dur;
+      if (u.t >= 1) {
+        // Arrived — fire!
+        const target = provinces[u.provId];
+        if (target) {
+          // Fire a shell/missile
+          fireProjectile(u.toX, u.toY, target.cx, target.cy, u.type === 'air' ? 'missile' : 'shell', u.owner, target.id);
+          spawnExplosion(target.cx, target.cy, 20);
+        }
+        return false;
+      }
+      return true;
+    });
+
+    // Economy tick
+    if (gameTime % 1000 < dt) {
+      // Every second (approx)
+      const inc = getGoldIncome();
+      state.gold += inc;
+      state.oil += getOilIncome();
+      updateUI();
+      // Bot AI tick
+      botAI();
+    }
+  }
+
+  drawMap();
+  requestAnimationFrame(gameLoop);
+}
+
+// ===== ECONOMY =====
+function getGoldIncome() {
+  let base = state.buildings.factory * 12;
+  // tax bonus
+  base *= 1 + (state.tax - 20) / 100;
+  if (state.gov === 'democracy') base *= 1.3;
+  // province income
+  state.provinces.forEach(id => {
+    const p = provinces[id];
+    if (p) base += 5;
+  });
+  return Math.floor(base);
+}
+function getOilIncome() {
+  let base = state.buildings.oil * 5;
+  if (state.gov === 'technocracy') base *= 1.35;
+  return Math.floor(base);
+}
+
+// ===== COMBAT =====
+function fireProjectile(fromX, fromY, toX, toY, type, owner, provId) {
+  projectiles.push({
+    type: type,
+    fromX, fromY, toX, toY,
+    t: 0,
+    dur: type === 'missile' ? 1800 : 900,
+    owner, provId
+  });
+}
+
+function spawnExplosion(x, y, radius) {
+  effects.push({ type: 'explosion', x, y, life: 600, maxLife: 600, maxRadius: radius, seed: Math.random() * 10 });
+  effects.push({ type: 'flash', x, y, life: 200, maxLife: 200, maxRadius: radius * 1.2, seed: 0 });
+  for (let i = 0; i < 4; i++) {
+    effects.push({
+      type: 'smoke', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 30,
+      life: 900 + Math.random() * 600, maxLife: 1500, seed: Math.random() * 10
+    });
+  }
+  // Shake
+  camX += (Math.random() - 0.5) * 4;
+  camY += (Math.random() - 0.5) * 4;
+}
+
+function captureProvince(prov, newOwner) {
+  if (newOwner === 'player') {
+    prov.owner = 'player';
+    prov.ownerName = state.nationName;
+    prov.ownerColor = state.color;
+    if (!state.provinces.includes(prov.id)) state.provinces.push(prov.id);
+    prov.garrison = 50;
+    addNews('🚩 Провинция «' + prov.name + '» присоединена к ' + state.nationName + '!');
+    spawnExplosion(prov.cx, prov.cy, 40);
+  } else {
+    const bot = bots.find(b => b.id === newOwner);
+    if (bot) {
+      prov.owner = bot.id;
+      prov.ownerName = bot.name;
+      prov.ownerColor = bot.color;
+      prov.garrison = 50;
+      addNews('⚔️ ' + bot.name + ' захватила провинцию «' + prov.name + '»!');
+      spawnExplosion(prov.cx, prov.cy, 35);
+    }
+  }
+  updateUI();
+}
+
+function attackProvince(prov) {
+  if (!prov || prov.owner === 'player') return;
+  if (Date.now() < state.shieldUntil && prov.owner !== 'player') {
+    // Player has shield — not relevant for attack
+  }
+  const capital = provinces.find(p => p.id === state.capitalId);
+  if (!capital) return;
+  // Check units
+  const totalPower = getArmyPower();
+  if (totalPower < prov.garrison && prov.garrison > 0) {
+    addNews('⚠️ Недостаточно сил для атаки на «' + prov.name + '» (нужно ' + prov.garrison + ' силы)');
+    return;
+  }
+  // Launch attack
+  // Infantry
+  if (state.units.inf > 0) {
+    movingUnits.push({
+      type: 'inf', fromX: capital.cx, fromY: capital.cy, toX: prov.cx, toY: prov.cy,
+      t: 0, dur: 1500, color: state.color, owner: 'player', provId: prov.id
+    });
+  }
+  // Tanks
+  if (state.units.tank > 0) {
+    for (let i = 0; i < Math.min(3, state.units.tank); i++) {
+      movingUnits.push({
+        type: 'tank', fromX: capital.cx + (i - 1) * 15, fromY: capital.cy + 10, toX: prov.cx, toY: prov.cy,
+        t: -i * 0.15, dur: 1800, color: state.color, owner: 'player', provId: prov.id
+      });
+    }
+  }
+  // Air
+  if (state.units.air > 0) {
+    movingUnits.push({
+      type: 'air', fromX: capital.cx, fromY: capital.cy - 20, toX: prov.cx, toY: prov.cy,
+      t: 0, dur: 1200, color: state.color, owner: 'player', provId: prov.id
+    });
+  }
+  // Navy
+  if (state.units.navy > 0 && prov.isCoastal) {
+    movingUnits.push({
+      type: 'ship', fromX: capital.cx - 30, fromY: capital.cy, toX: prov.cx, toY: prov.cy,
+      t: 0, dur: 2000, color: state.color, owner: 'player', provId: prov.id
+    });
+  }
+  // Missile
+  if (state.units.missile > 0) {
+    fireProjectile(capital.cx, capital.cy, prov.cx, prov.cy, 'missile', 'player', prov.id);
+    state.units.missile--;
+  }
+  // Damage directly
+  const dmg = getArmyPower() * 0.8;
+  prov.garrison = Math.max(0, prov.garrison - dmg);
+  if (prov.garrison <= 0) {
+    captureProvince(prov, 'player');
+  }
+  addNews('⚔️ Атака на «' + prov.name + '»! Сила удара: ' + Math.floor(dmg));
+  updateUI();
+}
+
+// ===== BOT AI =====
+let botTimer = 0;
+function botAI() {
+  botTimer += 1000;
+  if (botTimer < 8000) return; // every ~8 sec
+  botTimer = 0;
+  bots.forEach(bot => {
+    // Find a province to attack
+    const owned = provinces.filter(p => p.owner === bot.id);
+    if (owned.length === 0) return;
+    const targets = provinces.filter(p => p.owner !== bot.id && p.owner !== 'player' && p.garrison > 0);
+    if (targets.length === 0) return;
+    // Pick random target
+    const target = targets[Math.floor(Math.random() * targets.length)];
+    if (Math.random() < 0.4) {
+      const src = owned[Math.floor(Math.random() * owned.length)];
+      // Launch attack
+      movingUnits.push({
+        type: Math.random() < 0.5 ? 'tank' : 'inf',
+        fromX: src.cx, fromY: src.cy, toX: target.cx, toY: target.cy,
+        t: 0, dur: 1600, color: bot.color, owner: bot.id, provId: target.id
+      });
+      if (Math.random() < 0.3) {
+        fireProjectile(src.cx, src.cy, target.cx, target.cy, 'missile', bot.id, target.id);
+      }
+    }
+  });
+}
+
+// ===== UI =====
+function updateUI() {
+  document.getElementById('ui-gold').innerText = Math.floor(state.gold);
+  document.getElementById('ui-oil').innerText = Math.floor(state.oil);
+  document.getElementById('ui-happy').innerText = Math.floor(state.happiness) + '%';
+  document.getElementById('ui-gold-inc').innerText = '(+' + getGoldIncome() + '/с)';
+  document.getElementById('st-happy-val').innerText = Math.floor(state.happiness) + '%';
+  document.getElementById('tax-val').innerText = state.tax + '%';
+  document.getElementById('army-power').innerText = getArmyPower();
+  document.getElementById('bld-factory').innerText = state.buildings.factory;
+  document.getElementById('bld-oil').innerText = state.buildings.oil;
+  document.getElementById('bld-social').innerText = state.buildings.social;
+  document.getElementById('cost-factory').innerText = Math.floor(250 * Math.pow(1.6, state.buildings.factory - 1));
+  document.getElementById('cost-oil').innerText = Math.floor(300 * Math.pow(1.6, state.buildings.oil - 1));
+  document.getElementById('cost-social').innerText = Math.floor(200 * Math.pow(1.6, state.buildings.social - 1));
+  document.getElementById('unit-inf').innerText = state.units.inf;
+  document.getElementById('unit-tank').innerText = state.units.tank;
+  document.getElementById('unit-navy').innerText = state.units.navy;
+  document.getElementById('unit-air').innerText = state.units.air;
+  document.getElementById('unit-missile').innerText = state.units.missile;
+
+  // Happiness status
+  const st = document.getElementById('st-status-text');
+  if (state.happiness > 70) { st.innerText = 'Общество стабильно. Заводы работают на 100%.'; st.style.color = 'var(--happy)'; }
+  else if (state.happiness > 40) { st.innerText = 'Недовольство растёт. Возможны забастовки.'; st.style.color = 'var(--gold)'; }
+  else { st.innerText = '⚠️ Критическая нестабильность! Риск восстаний.'; st.style.color = 'var(--danger)'; }
+
+  // Shield badge
+  const shieldBadge = document.getElementById('ui-shield-badge');
+  if (Date.now() < state.shieldUntil) {
+    shieldBadge.style.display = 'inline-block';
+  } else {
+    shieldBadge.style.display = 'none';
+  }
+
+  // Leaderboard
+  const lb = document.getElementById('leaderboard-list');
+  const all = [
+    { name: state.nationName, power: getArmyPower(), color: state.color, emblem: state.emblem, isPlayer: true },
+    ...bots.map(b => ({ name: b.name, power: b.power, color: b.color, emblem: b.emblem }))
+  ];
+  all.sort((a, b) => b.power - a.power);
+  lb.innerHTML = all.map((e, i) => `
+    <div class="row">
+      <div class="row-info">
+        <b style="color:${e.color}">${e.emblem} ${e.name}</b>
+        ${e.isPlayer ? ' <span style="color:var(--accent)">(Вы)</span>' : ''}
+      </div>
+      <div style="font-weight:700; color:var(--gold)">${Math.floor(e.power)} ⚔️</div>
+    </div>
+  `).join('');
+}
+
+function getArmyPower() {
+  let p = state.units.inf * 10 + state.units.tank * 35 + state.units.navy * 40 + state.units.air * 60 + state.bonusPower;
+  if (state.gov === 'autocracy') p *= 1.25;
+  return Math.floor(p);
+}
+
+function addNews(msg) {
+  const el = document.getElementById('news-ticker');
+  el.innerText = '📡 ' + msg;
+}
+
+// ===== INTERACTIONS =====
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (tab === 'map') {
+    resizeCanvas();
+  }
+}
+
+function setSpeed(s) {
+  gameSpeed = s;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  const btns = document.querySelectorAll('.speed-btn');
+  if (s === 0) btns[0].classList.add('active');
+  else if (s === 1) btns[1].classList.add('active');
+  else if (s === 2) btns[2].classList.add('active');
+  else if (s === 4) btns[3].classList.add('active');
+}
+
+function closeSectorCard() {
+  document.getElementById('sector-card').style.display = 'none';
+  selectedProv = null;
+  drawMap();
+}
+
+function openProvinceCard(prov) {
+  selectedProv = prov;
+  document.getElementById('sector-card').style.display = 'block';
+  document.getElementById('sc-title').innerText = prov.name;
+  const ownerStr = prov.owner === 'player' ? state.nationName + ' (Вы)' : (prov.owner ? prov.ownerName : 'Независимая земля');
+  document.getElementById('sc-stats').innerHTML = `
+    Владелец: <b>${ownerStr}</b><br>
+    Рельеф: <b>${prov.terrainName}</b> • Оборона: +${prov.defBonus}%<br>
+    Гарнизон: <b style="color:${prov.garrison > 0 ? 'var(--gold)' : 'var(--happy)'}">${Math.floor(prov.garrison)}</b> / Ресурс: ${prov.resBonus}
+  `;
+  const actions = document.getElementById('sc-actions');
+  if (prov.owner === 'player') {
+    actions.innerHTML = `
+      <button class="btn btn-primary btn-sm" onclick="centerOnProv(${prov.id})">🎯 В центр</button>
+      <button class="btn btn-primary btn-sm" onclick="recruitGarrison(${prov.id})">🛡️ Укрепить (100 💰)</button>
+    `;
+  } else {
+    actions.innerHTML = `
+      <button class="btn btn-danger btn-sm" onclick="attackProvince(provinces[${prov.id}])">⚔️ Атаковать</button>
+      <button class="btn btn-primary btn-sm" onclick="centerOnProv(${prov.id})">🎯 В центр</button>
+    `;
+  }
+  drawMap();
+}
+
+function centerOnProv(id) {
+  const p = provinces[id];
+  if (!p) return;
+  camX = canvas.width / 2 - p.cx * camZoom;
+  camY = canvas.height / 2 - p.cy * camZoom;
+  drawMap();
+}
+
+function recruitGarrison(id) {
+  if (state.gold < 100) { addNews('⚠️ Недостаточно золота'); return; }
+  state.gold -= 100;
+  provinces[id].garrison += 20;
+  addNews('🛡️ Гарнизон «' + provinces[id].name + '» укреплён на +20');
+  updateUI();
+  openProvinceCard(provinces[id]);
+}
+
+// ===== BUILDINGS & UNITS =====
+function upgradeBuilding(type) {
+  const lvl = state.buildings[type];
+  let cost = 0;
+  if (type === 'factory') cost = Math.floor(250 * Math.pow(1.6, lvl - 1));
+  else if (type === 'oil') cost = Math.floor(300 * Math.pow(1.6, lvl - 1));
+  else if (type === 'social') cost = Math.floor(200 * Math.pow(1.6, lvl - 1));
+  if (state.gold < cost) { addNews('⚠️ Недостаточно золота'); return; }
+  state.gold -= cost;
+  state.buildings[type]++;
+  addNews('🏗️ ' + type + ' улучшен до уровня ' + state.buildings[type]);
+  updateUI();
+}
+
+function buyUnit(type) {
+  const costs = {
+    inf: { gold: 80, oil: 0 },
+    tank: { gold: 200, oil: 30 },
+    navy: { gold: 250, oil: 40 },
+    air: { gold: 400, oil: 70 },
+    missile: { gold: 500, oil: 100 }
+  };
+  const c = costs[type];
+  if (state.gold < c.gold || state.oil < c.oil) { addNews('⚠️ Недостаточно ресурсов'); return; }
+  state.gold -= c.gold;
+  state.oil -= c.oil;
+  state.units[type]++;
+  addNews('✅ Куплено: ' + type);
+  updateUI();
+}
+
+function changeGov() {
+  state.gov = document.getElementById('gov-select').value;
+  if (state.gov === 'autocracy') {
+    state.happiness = Math.max(10, state.happiness - 15);
+  } else if (state.gov === 'democracy') {
+    state.happiness = Math.min(100, state.happiness + 10);
+  } else if (state.gov === 'technocracy') {
+    // no direct happiness change
+  }
+  updateUI();
+}
+
+function updateTax(val) {
+  state.tax = parseInt(val);
+  // Happiness impact
+  const social = state.buildings.social * 10;
+  const targetHappiness = 100 - Math.max(0, (state.tax - 15) * 1.5) + social;
+  state.happiness = Math.max(10, Math.min(100, targetHappiness));
+  updateUI();
+}
+
+// ===== STARS =====
+function buyStarsItem(item, cost) {
+  // Telegram Stars integration
+  if (tg && tg.showInvoice) {
+    // In real Telegram Mini App you'd use openInvoice with XTR currency
+    tg.showPopup({
+      title: '⭐ Telegram Stars',
+      message: 'Оплата ' + cost + ' звёзд за "' + item + '". В демо-режиме функция бесплатна.',
+      buttons: [{ type: 'ok', text: 'OK' }]
+    });
+  }
+  // Apply effect anyway (demo)
+  if (item === 'hyper') {
+    state.bonusPower += 300;
+    addNews('🚀 «Авангард» развёрнут! +300 к военной мощи');
+  } else if (item === 'shield') {
+    state.shieldUntil = Date.now() + 12 * 3600 * 1000;
+    addNews('🛡️ Купол ПВО активирован на 12 часов');
+  } else if (item === 'happy') {
+    state.happiness = 100;
+    addNews('🎉 Праздник! Стабильность 100%');
+  } else if (item === 'res') {
+    state.gold += 2500;
+    state.oil += 500;
+    addNews('💰 Резерв пополнен: +2500 золота, +500 нефти');
+  }
+  updateUI();
+}
+
+// ===== CANVAS INPUT =====
+canvas.addEventListener('mousedown', e => {
+  isDragging = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+});
+canvas.addEventListener('mousemove', e => {
+  if (isDragging) {
+    camX += e.clientX - dragStartX;
+    camY += e.clientY - dragStartY;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    drawMap();
+  }
+});
+canvas.addEventListener('mouseup', e => {
+  if (isDragging) {
+    const moved = Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY);
+    isDragging = false;
+    if (moved < 5) {
+      // Click — select province
+      const rect = canvas.getBoundingClientRect();
+      const wx = (e.clientX - rect.left - camX) / camZoom;
+      const wy = (e.clientY - rect.top - camY) / camZoom;
+      for (let p of provinces) {
+        if (pointInPoly(wx, wy, p.poly)) {
+          openProvinceCard(p);
+          break;
+        }
+      }
+    }
+  }
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomMap(e.deltaY > 0 ? 0.9 : 1.1);
+}, { passive: false });
+
+// Touch
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    isDragging = true;
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (isDragging && e.touches.length === 1) {
+    camX += e.touches[0].clientX - dragStartX;
+    camY += e.touches[0].clientY - dragStartY;
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+    drawMap();
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', e => {
+  if (isDragging) {
+    isDragging = false;
+    if (e.changedTouches.length === 1) {
+      const t = e.changedTouches[0];
+      const rect = canvas.getBoundingClientRect();
+      const wx = (t.clientX - rect.left - camX) / camZoom;
+      const wy = (t.clientY - rect.top - camY) / camZoom;
+      for (let p of provinces) {
+        if (pointInPoly(wx, wy, p.poly)) {
+          openProvinceCard(p);
+          break;
+        }
+      }
+    }
+  }
+}, { passive: true });
+
 function pointInPoly(px, py, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -692,278 +1352,41 @@ function pointInPoly(px, py, poly) {
   return inside;
 }
 
-canvas.addEventListener('pointerdown', e => {
-  isDragging = true;
-  dragStartX = e.clientX - camX;
-  dragStartY = e.clientY - camY;
-  canvas.dataset.clickX = e.clientX;
-  canvas.dataset.clickY = e.clientY;
-});
+// ===== FLAG CONSTRUCTOR =====
+const COLORS = ['#10b981', '#ef4444', '#8b5cf6', '#f97316', '#06b6d4', '#fbbf24', '#ec4899', '#14b8a6', '#6366f1', '#84cc16', '#e11d48', '#0ea5e9'];
+const EMBLEMS = ['⚔️', '🛡️', '⚜️', '🔥', '⚡', '🌟', '👑', '🦅', '🐉', '⚓', '☀️', '🌙', '🏹', '🔱', '🎯', '💎'];
 
-canvas.addEventListener('pointermove', e => {
-  if (!isDragging) return;
-  camX = e.clientX - dragStartX;
-  camY = e.clientY - dragStartY;
-  drawMap();
-});
+let selectedColor = state.color;
+let selectedEmblem = state.emblem;
 
-canvas.addEventListener('pointerup', e => {
-  isDragging = false;
-  const dist = Math.hypot(e.clientX - canvas.dataset.clickX, e.clientY - canvas.dataset.clickY);
-  if (dist < 6) handleMapClick(e.clientX, e.clientY);
-});
-
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  zoomMap(e.deltaY < 0 ? 1.12 : 0.88);
-}, { passive: false });
-
-function handleMapClick(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const wx = (clientX - rect.left - camX) / camZoom;
-  const wy = (clientY - rect.top - camY) / camZoom;
-
-  let clicked = provinces.find(p => pointInPoly(wx, wy, p.poly));
-  if (!clicked) {
-    // Запасной поиск ближайшего центра в радиусе 65px
-    let minD = 65;
-    provinces.forEach(p => {
-      const d = Math.hypot(wx - p.cx, wy - p.cy);
-      if (d < minD) { minD = d; clicked = p; }
-    });
-  }
-  if (clicked) openSectorCard(clicked);
-  else closeSectorCard();
+function initFlagConstructor() {
+  const cg = document.getElementById('color-grid');
+  cg.innerHTML = COLORS.map(c => `<div class="color-opt ${c === selectedColor ? 'selected' : ''}" style="background:${c}" onclick="selectColor('${c}')"></div>`).join('');
+  const fg = document.getElementById('flag-grid');
+  fg.innerHTML = EMBLEMS.map(e => `<div class="flag-opt ${e === selectedEmblem ? 'selected' : ''}" style="background:#1e293b" onclick="selectEmblem('${e}')">${e}</div>`).join('');
+  updateFlagPreview();
 }
 
-function openSectorCard(prov) {
-  selectedProv = prov;
-  drawMap();
-  const card = document.getElementById('sector-card');
-  document.getElementById('sc-title').innerText = `${prov.name} • ${prov.terrainName}`;
-
-  let info = `Владелец: <b>${prov.ownerName}</b><br>`;
-  info += `Бонус обороны: +${prov.defBonus}% • Специализация: ${prov.resBonus}`;
-  if (prov.owner !== 'player') {
-    info += `<br>Оборона гарнизона: <b>${Math.round(prov.garrison * (1 + prov.defBonus/100))}</b> силы`;
-  }
-  document.getElementById('sc-stats').innerHTML = info;
-
-  const actions = document.getElementById('sc-actions');
-  if (prov.owner === 'player') {
-    actions.innerHTML = `<span style="color:var(--happy); font-size:12px;">✅ Под вашим контролем (приносит налоги в казну)</span>`;
-  } else {
-    actions.innerHTML = `
-      <button class="btn btn-danger btn-sm" onclick="attackProvince()">⚔️ Вторжение армией</button>
-      <button class="btn btn-stars btn-sm" onclick="airDropAttack()">✈️ Авиадесант (15 ⭐)</button>
-    `;
-  }
-  card.style.display = 'block';
+function selectColor(c) {
+  selectedColor = c;
+  state.color = c;
+  initFlagConstructor();
+}
+function selectEmblem(e) {
+  selectedEmblem = e;
+  state.emblem = e;
+  initFlagConstructor();
+}
+function updateFlagPreview() {
+  document.getElementById('flag-preview-big').style.background = selectedColor;
+  document.getElementById('flag-preview-big').innerText = selectedEmblem;
 }
 
-function closeSectorCard() {
-  selectedProv = null;
-  document.getElementById('sector-card').style.display = 'none';
-  drawMap();
-}
-
-function getArmyPower(terrainName = 'Равнина') {
-  let base = state.units.inf * 10 + state.units.tank * 35 + state.units.navy * 40 + state.units.air * 60 + state.bonusPower;
-  if (terrainName === 'Горный регион') base -= state.units.tank * 25;
-  if (terrainName === 'Прибрежная провинция' && state.units.navy === 0 && state.units.air === 0) base *= 0.7;
-  if (state.gov === 'autocracy') base *= 1.25;
-  if (getHappiness() < 30) base *= 0.5;
-  return Math.max(0, Math.round(base));
-}
-
-function attackProvince() {
-  if (!selectedProv) return;
-  const myPower = getArmyPower(selectedProv.terrainName);
-  const enemyPower = Math.round(selectedProv.garrison * (1 + selectedProv.defBonus / 100));
-
-  if (myPower > enemyPower) {
-    const prevOwner = selectedProv.ownerName;
-    claimProvince(selectedProv);
-    state.gold += 120;
-    addNews(`⚔️ ${state.nationName} присоединила регион «${selectedProv.name}» (${prevOwner})!`);
-    openSectorCard(selectedProv);
-    updateUI();
-  } else {
-    state.units.inf = Math.max(1, Math.floor(state.units.inf * 0.75));
-    alert(`Атака отбита! Ваша сила с учетом рельефа (${myPower}) ниже обороны (${enemyPower}). Усильте армию или примените авиадесант!`);
-    updateUI();
-  }
-}
-
-function airDropAttack() {
-  if (!selectedProv) return;
-  if (confirm("Активировать Стратегический авиадесант за 15 Telegram Stars? (Мгновенный захват региона в обход рельефа)")) {
-    claimProvince(selectedProv);
-    addNews(`✈️ Элитный десант державы ${state.nationName} занял «${selectedProv.name}»!`);
-    openSectorCard(selectedProv);
-    updateUI();
-  }
-}
-
-function getHappiness() {
-  let h = 100 - (state.tax - 10) * 1.5 + (state.buildings.social - 1) * 8;
-  if (state.gov === 'democracy') h += 10;
-  if (state.gov === 'autocracy') h -= 15;
-  return Math.max(5, Math.min(100, Math.round(h)));
-}
-
-function getGoldIncome() {
-  let inc = (state.buildings.factory * 12 + state.provinces.length * 10) * (state.tax / 20);
-  if (state.gov === 'democracy') inc *= 1.3;
-  if (getHappiness() < 30) inc *= 0.5;
-  return Math.round(inc);
-}
-
-function getOilIncome() {
-  let inc = state.buildings.oil * 5;
-  if (state.gov === 'technocracy') inc *= 1.35;
-  return Math.round(inc);
-}
-
-function updateTax(val) {
-  state.tax = parseInt(val);
-  document.getElementById('tax-val').innerText = state.tax + '%';
-  updateUI();
-}
-
-function changeGov() {
-  state.gov = document.getElementById('gov-select').value;
-  addNews(`🏛️ В державе ${state.nationName} сменился политический курс!`);
-  updateUI();
-}
-
-function upgradeBuilding(type) {
-  const costs = {
-    factory: state.buildings.factory * 250,
-    oil: state.buildings.oil * 300,
-    social: state.buildings.social * 200
-  };
-  if (state.gold >= costs[type]) {
-    state.gold -= costs[type];
-    state.buildings[type]++;
-    updateUI();
-  } else {
-    alert("Недостаточно золота в казне!");
-  }
-}
-
-function buyUnit(type) {
-  const cfg = {
-    inf: { g: 80, o: 0 },
-    tank: { g: 200, o: 30 },
-    navy: { g: 250, o: 40 },
-    air: { g: 400, o: 70 }
-  };
-  if (state.gold >= cfg[type].g && state.oil >= cfg[type].o) {
-    state.gold -= cfg[type].g;
-    state.oil -= cfg[type].o;
-    state.units[type]++;
-    updateUI();
-  } else {
-    alert("Не хватает золота или нефти!");
-  }
-}
-
-function buyStarsItem(item, price) {
-  if (!confirm(`Подтвердить покупку за ${price} Telegram Stars?`)) return;
-  if (item === 'hyper') {
-    state.bonusPower += 300;
-    addNews(`🚀 ${state.nationName} развернула гиперзвуковые комплексы!`);
-  } else if (item === 'shield') {
-    state.shieldUntil = Date.now() + 12 * 3600 * 1000;
-  } else if (item === 'happy') {
-    state.tax = 10;
-    document.getElementById('tax-slider').value = 10;
-  } else if (item === 'res') {
-    state.gold += 2500;
-    state.oil += 500;
-  }
-  updateUI();
-}
-
-function addNews(text) {
-  document.getElementById('news-ticker').innerText = text;
-}
-
-function updateUI() {
-  const happy = getHappiness();
-  const goldInc = getGoldIncome();
-
-  document.getElementById('ui-gold').innerText = Math.floor(state.gold);
-  document.getElementById('ui-gold-inc').innerText = `(+${goldInc}/с)`;
-  document.getElementById('ui-oil').innerText = Math.floor(state.oil);
-  document.getElementById('ui-happy').innerText = happy + '%';
-  document.getElementById('st-happy-val').innerText = happy + '%';
-
-  const stText = document.getElementById('st-status-text');
-  if (happy < 30) {
-    stText.innerText = "⚠️ Внимание! Забастовки в провинциях: доход и сила армии снижены на 50%!";
-    stText.style.color = "var(--danger)";
-  } else {
-    stText.innerText = "✅ Общество стабильно. Экономика и армия работают на 100%.";
-    stText.style.color = "var(--happy)";
-  }
-
-  document.getElementById('ui-shield-badge').style.display = (state.shieldUntil > Date.now()) ? 'inline-block' : 'none';
-
-  document.getElementById('bld-factory').innerText = state.buildings.factory;
-  document.getElementById('cost-factory').innerText = state.buildings.factory * 250;
-  document.getElementById('bld-oil').innerText = state.buildings.oil;
-  document.getElementById('cost-oil').innerText = state.buildings.oil * 300;
-  document.getElementById('bld-social').innerText = state.buildings.social;
-  document.getElementById('cost-social').innerText = state.buildings.social * 200;
-
-  document.getElementById('army-power').innerText = getArmyPower('Равнина');
-  document.getElementById('unit-inf').innerText = state.units.inf;
-  document.getElementById('unit-tank').innerText = state.units.tank;
-  document.getElementById('unit-navy').innerText = state.units.navy;
-  document.getElementById('unit-air').innerText = state.units.air;
-
-  renderLeaderboard();
-}
-
-function renderLeaderboard() {
-  const all = [
-    { name: state.nationName + " (Вы)", provCount: state.provinces.length, power: getArmyPower('Равнина'), isMe: true },
-    ...bots.map(b => ({
-      name: b.name,
-      provCount: provinces.filter(p => p.owner === b.id).length,
-      power: b.power,
-      isMe: false
-    }))
-  ].sort((a, b) => (b.provCount * 120 + b.power) - (a.provCount * 120 + a.power));
-
-  const list = document.getElementById('leaderboard-list');
-  list.innerHTML = all.map((p, i) => `
-    <div class="row" style="${p.isMe ? 'background:rgba(56,189,248,0.1); padding:8px; border-radius:8px;' : ''}">
-      <div class="row-info"><b>#${i+1} ${p.name}</b><div class="row-sub">Провинций: ${p.provCount} • Сила: ${p.power}</div></div>
-      <div style="font-weight:700; color:var(--gold)">${p.provCount * 120 + p.power} очков</div>
-    </div>
-  `).join('');
-}
-
-function switchTab(tabId, btn) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-  document.getElementById('tab-' + tabId).classList.add('active');
-  btn.classList.add('active');
-  if (tabId === 'map') resizeCanvas();
-}
-
-setInterval(() => {
-  if (document.getElementById('start-modal').style.display === 'none') {
-    state.gold += getGoldIncome();
-    state.oil += getOilIncome();
-    updateUI();
-  }
-}, 1000);
-
+initFlagConstructor();
 resizeCanvas();
+
+// ===== START LOOP (if game already started) =====
+// The game loop starts in startGame()
 </script>
 </body>
 </html>
