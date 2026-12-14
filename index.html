@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WORLD DOMINION — Геополитическая 2D Стратегия</title>
+<style>
+  :root {
+    --bg: #0b111e;
+    --panel: #131c31;
+    --panel-border: #233253;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --oil: #a855f7;
+    --happy: #10b981;
+    --danger: #ef4444;
+    --stars: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
+  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Верхняя панель ресурсов */
+  .top-bar {
+    background: var(--panel); border-bottom: 1px solid var(--panel-border);
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; z-index: 10; flex-wrap: wrap; gap: 6px;
+  }
+  .nation-badge { font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 5px; }
+  .res-group { display: flex; gap: 10px; font-weight: 600; }
+  .res-item { display: flex; align-items: center; gap: 3px; background: rgba(0,0,0,0.25); padding: 3px 7px; border-radius: 6px; }
+  .gold { color: var(--gold); }
+  .oil { color: var(--oil); }
+  .happy { color: var(--happy); }
+
+  /* Бегущая строка новостей */
+  .news-ticker {
+    background: #0f172a; border-bottom: 1px solid var(--panel-border);
+    padding: 4px 10px; font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Контейнер экранов */
+  .main-area { flex: 1; position: relative; overflow-y: auto; }
+  .tab-content { display: none; height: 100%; padding: 12px; padding-bottom: 70px; }
+  .tab-content.active { display: block; }
+  #tab-map { padding: 0; overflow: hidden; }
+
+  /* Канвас карты */
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  /* Карточка выбранного сектора поверх карты */
+  .sector-card {
+    position: absolute; bottom: 72px; left: 10px; right: 10px;
+    background: rgba(19, 28, 49, 0.96); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 12px; display: none; z-index: 20;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+  }
+  .sector-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .sector-title { font-weight: 700; font-size: 15px; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .sector-stats { font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+  .sector-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Кнопки и карточки */
+  .btn {
+    border: none; border-radius: 8px; padding: 9px 12px; font-weight: 600; font-size: 13px;
+    cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-stars { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  .btn-dark { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-full { width: 100%; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .card h3 { font-size: 14px; margin-bottom: 8px; color: var(--accent); display: flex; justify-content: space-between; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .row:last-child { border-bottom: none; }
+  .row-info { font-size: 13px; }
+  .row-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  input[type="range"] { width: 100%; margin: 8px 0; accent-color: var(--accent); }
+  select, input[type="text"] {
+    width: 100%; padding: 8px 10px; border-radius: 8px; background: #0f172a;
+    border: 1px solid #334155; color: var(--text); font-size: 13px; margin-top: 4px;
+  }
+
+  /* Нижняя навигация */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
+    background: var(--panel); border-top: 1px solid var(--panel-border);
+    display: flex; justify-content: space-around; align-items: center; z-index: 30;
+  }
+  .nav-btn {
+    background: none; border: none; color: var(--muted); font-size: 11px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1;
+  }
+  .nav-btn.active { color: var(--accent); font-weight: 700; }
+  .nav-icon { font-size: 18px; }
+
+  /* Модальное окно старта / уведомлений */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 14px;
+    padding: 18px; width: 100%; max-width: 380px;
+  }
+  .modal-box h2 { font-size: 18px; margin-bottom: 8px; color: var(--accent); }
+  .modal-box p { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.4; }
+  .badge-shield { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+
+  <!-- Верхняя панель -->
+  <div class="top-bar">
+    <div class="nation-badge">
+      <span>🚩</span> <span id="ui-nation-name">Держава</span>
+      <span id="ui-shield-badge" class="badge-shield" style="display:none;">🛡️ Щит</span>
+    </div>
+    <div class="res-group">
+      <div class="res-item gold">💰 <span id="ui-gold">500</span> <small id="ui-gold-inc">(+15/с)</small></div>
+      <div class="res-item oil">🛢️ <span id="ui-oil">100</span></div>
+      <div class="res-item happy">😊 <span id="ui-happy">85%</span></div>
+    </div>
+  </div>
+
+  <!-- Бегущая строка геополитики -->
+  <div class="news-ticker" id="news-ticker">📡 Спутник: Единый сервер активен. Исследуйте моря, реки и горы для экспансии!</div>
+
+  <!-- Основная рабочая область -->
+  <div class="main-area">
+    
+    <!-- ВКЛАДКА 1: КАРТА МИРА -->
+    <div id="tab-map" class="tab-content active">
+      <canvas id="worldCanvas"></canvas>
+      
+      <!-- Карточка выбранного сектора -->
+      <div class="sector-card" id="sector-card">
+        <div class="sector-header">
+          <div class="sector-title" id="sc-title">Сектор (10, 12) • Равнина</div>
+          <button class="close-btn" onclick="closeSectorCard()">✕</button>
+        </div>
+        <div class="sector-stats" id="sc-stats">Владелец: Нейтральная земля<br>Бонус защиты: 0% • Ресурсы: Золото</div>
+        <div class="sector-actions" id="sc-actions"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ГОСУДАРСТВО (Экономика, Общество, Политика) -->
+    <div id="tab-state" class="tab-content">
+      <div class="card">
+        <h3>🏛️ Политический строй</h3>
+        <div class="row-sub">Определяет глобальный бонус вашей державы:</div>
+        <select id="gov-select" onchange="changeGov()">
+          <option value="democracy">Демократия (+30% к налогам, +10% к счастью)</option>
+          <option value="autocracy">Авторитаризм (+25% к силе армии, -15% к счастью)</option>
+          <option value="technocracy">Технократия (+35% к добыче нефти и урана)</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <h3>📊 Налоги и Общество (Стабильность: <span id="st-happy-val">85%</span>)</h3>
+        <div class="row-sub">Ставка налога: <b id="tax-val" style="color:var(--gold)">20%</b> (высокие налоги снижают лояльность)</div>
+        <input type="range" id="tax-slider" min="5" max="50" value="20" oninput="updateTax(this.value)">
+        <div class="row-sub" id="st-status-text" style="color:var(--happy)">Общество стабильно. Заводы работают на 100%.</div>
+      </div>
+
+      <div class="card">
+        <h3>🏗️ Инфраструктура и Экономика</h3>
+        <div class="row">
+          <div class="row-info">
+            <b>Промышленный завод</b> (Ур. <span id="bld-factory">1</span>)
+            <div class="row-sub">+12 Золота/сек к бюджету</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('factory')">Улучшить (<span id="cost-factory">250</span> 💰)</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Нефтяная вышка / ГЭС</b> (Ур. <span id="bld-oil">1</span>)
+            <div class="row-sub">+5 Нефти/сек (нужна для техники)</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('oil')">Улучшить (<span id="cost-oil">300</span> 💰)</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Социальный центр (Школы/Медицина)</b> (Ур. <span id="bld-social">1</span>)
+            <div class="row-sub">Удерживает стабильность при высоких налогах</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="upgradeBuilding('social')">Улучшить (<span id="cost-social">200</span> 💰)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: АРМИЯ И ФЛОТ -->
+    <div id="tab-army" class="tab-content">
+      <div class="card">
+        <h3>⚔️ Военная мощь: <span id="army-power" style="color:var(--gold)">120</span></h3>
+        <div class="row-sub">Учитывайте рельеф: танки не проходят через горы, для морей нужен флот!</div>
+      </div>
+
+      <div class="card">
+        <h3>🪖 Вооруженные силы</h3>
+        <div class="row">
+          <div class="row-info">
+            <b>Пехота</b> (<span id="unit-inf">10</span> шт.)
+            <div class="row-sub">Сила: 10 • +50% защиты в горах</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="buyUnit('inf')">Нанять (80 💰)</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Бронетехника (Танки)</b> (<span id="unit-tank">2</span> шт.)
+            <div class="row-sub">Сила: 35 • Мощны на равнинах</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="buyUnit('tank')">Нанять (200 💰 30 🛢️)</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Морской флот</b> (<span id="unit-navy">1</span> шт.)
+            <div class="row-sub">Сила: 40 • Позволяет атаковать через моря</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="buyUnit('navy')">Построить (250 💰 40 🛢️)</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Стратегическая авиация</b> (<span id="unit-air">0</span> шт.)
+            <div class="row-sub">Сила: 60 • Игнорирует реки, горы и моря</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="buyUnit('air')">Построить (400 💰 70 🛢️)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ПОЛИТИКА, РЕЙТИНГ И ДОНАТ (TELEGRAM STARS) -->
+    <div id="tab-world" class="tab-content">
+      <div class="card">
+        <h3>⭐ Спецвозможности (Telegram Stars)</h3>
+        <div class="row">
+          <div class="row-info">
+            <b>Гиперзвуковой комплекс «Авангард»</b>
+            <div class="row-sub">+300 к военной мощи навсегда</div>
+          </div>
+          <button class="btn btn-stars btn-sm" onclick="buyStarsItem('hyper', 25)">25 ⭐</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Купол ПВО / Дипломатический щит</b>
+            <div class="row-sub">Защита ваших земель от атак на 12 часов</div>
+          </div>
+          <button class="btn btn-stars btn-sm" onclick="buyStarsItem('shield', 20)">20 ⭐</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Госпропаганда и Праздник</b>
+            <div class="row-sub">Мгновенно поднимает стабильность до 100%</div>
+          </div>
+          <button class="btn btn-stars btn-sm" onclick="buyStarsItem('happy', 10)">10 ⭐</button>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <b>Внешний золотой резерв</b>
+            <div class="row-sub">+2 500 Золота и +500 Нефти в казну</div>
+          </div>
+          <button class="btn btn-stars btn-sm" onclick="buyStarsItem('res', 15)">15 ⭐</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🏆 Мировой рейтинг держав</h3>
+        <div id="leaderboard-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Нижняя панель навигации -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('map', this)">
+      <span class="nav-icon">🗺️</span><span>Карта</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('state', this)">
+      <span class="nav-icon">🏛️</span><span>Государство</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('army', this)">
+      <span class="nav-icon">⚔️</span><span>Армия</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('world', this)">
+      <span class="nav-icon">⭐</span><span>Мир и Топ</span>
+    </button>
+  </div>
+
+  <!-- Стартовое окно создания страны -->
+  <div class="modal-overlay" id="start-modal">
+    <div class="modal-box">
+      <h2>🌍 Основание государства</h2>
+      <p>Вы высаживаетесь на единую карту мира с морями, реками и горными хребтами. Развивайте экономику, следите за настроением народа и захватывайте новые земли.</p>
+      <label style="font-size:12px; color:var(--muted);">Название вашей державы:</label>
+      <input type="text" id="input-nation-name" placeholder="Например: Северная Федерация" maxlength="20">
+      <br><br>
+      <button class="btn btn-primary btn-full" onclick="startGame()">Основать государство</button>
+    </div>
+  </div>
+
+<script>
+// Инициализация Telegram WebApp (если открыто внутри Telegram)
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.expand();
+  if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+    document.getElementById('input-nation-name').value = "Держава " + tg.initDataUnsafe.user.first_name;
+  }
+}
+
+// Состояние игрока
+let state = {
+  nationName: "Новая Держава",
+  color: "#10b981",
+  gold: 600,
+  oil: 150,
+  tax: 20,
+  gov: "democracy",
+  shieldUntil: 0,
+  buildings: { factory: 1, oil: 1, social: 1 },
+  units: { inf: 10, tank: 2, navy: 1, air: 0 },
+  bonusPower: 0,
+  sectors: [] // координаты "x,y"
+};
+
+// Соперники на единой карте (имитация других игроков, в след. шаге заменим на Firebase)
+const bots = [
+  { id: 'bot1', name: 'Империя Атлантис', color: '#ef4444', power: 220, sectors: 4 },
+  { id: 'bot2', name: 'Техно-Союз', color: '#8b5cf6', power: 340, sectors: 6 },
+  { id: 'bot3', name: 'Южный Конгломерат', color: '#f97316', power: 150, sectors: 3 },
+  { id: 'bot4', name: 'Свободный Полис', color: '#06b6d4', power: 480, sectors: 8 }
+];
+
+// Генерация процедурной 2D-карты 30x30 (Моря, Реки, Горы, Леса, Равнины)
+const GRID_SIZE = 30;
+const HEX_RADIUS = 24;
+let mapData = [];
+let selectedCell = null;
+
+// Камера карты
+let camX = 0, camY = 0;
+let isDragging = false, dragStartX = 0, dragStartY = 0;
+
+function pseudoNoise(x, y) {
+  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function smoothNoise(x, y) {
+  // Создаем крупные континенты, моря, горные цепи и реки
+  const continent = Math.sin(x * 0.22) * Math.cos(y * 0.22) + Math.sin((x + y) * 0.12) * 0.5;
+  const river = Math.abs(Math.sin(x * 0.18 + Math.cos(y * 0.25) * 1.5));
+  const detail = pseudoNoise(x, y) * 0.25;
+  return { continent: continent + detail, river };
+}
+
+function generateWorld() {
+  mapData = [];
+  let landCells = [];
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    let row = [];
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const { continent, river } = smoothNoise(x, y);
+      let terrain = 'plain';
+      let name = 'Равнина';
+      let defBonus = 0;
+      let resBonus = 'Золото';
+
+      if (continent < -0.25) {
+        terrain = 'sea'; name = 'Море'; defBonus = 0; resBonus = 'Морской путь';
+      } else if (river < 0.06 && continent >= -0.25) {
+        terrain = 'river'; name = 'Река / Переправа'; defBonus = 25; resBonus = 'Гидроэнергия';
+      } else if (continent > 0.65) {
+        terrain = 'mountain'; name = 'Горный хребет'; defBonus = 50; resBonus = 'Редкие металлы';
+      } else if (continent > 0.25) {
+        terrain = 'forest'; name = 'Лесной массив'; defBonus = 15; resBonus = 'Древесина и Золото';
+      }
+
+      const cell = { x, y, terrain, name, defBonus, resBonus, owner: null, ownerName: 'Нейтральная земля', ownerColor: null, garrison: 40 + Math.floor(pseudoNoise(x,y)*60) };
+      row.push(cell);
+      if (terrain === 'plain' || terrain === 'forest') landCells.push(cell);
+    }
+    mapData.push(row);
+  }
+
+  // Размещаем ботов на карте
+  bots.forEach((b, idx) => {
+    const startIdx = Math.floor((landCells.length / (bots.length + 2)) * (idx + 1));
+    const c = landCells[startIdx];
+    if (c) {
+      c.owner = b.id; c.ownerName = b.name; c.ownerColor = b.color; c.garrison = b.power;
+    }
+  });
+}
+
+function startGame() {
+  const inputName = document.getElementById('input-nation-name').value.trim();
+  if (inputName) state.nationName = inputName;
+  document.getElementById('ui-nation-name').innerText = state.nationName;
+  document.getElementById('start-modal').style.display = 'none';
+
+  generateWorld();
+
+  // Находим безопасную стартовую клетку для игрока
+  let startCell = mapData[15][15];
+  for (let y = 10; y < 22; y++) {
+    for (let x = 10; x < 22; x++) {
+      if ((mapData[y][x].terrain === 'plain' || mapData[y][x].terrain === 'forest') && !mapData[y][x].owner) {
+        startCell = mapData[y][x];
+        break;
+      }
+    }
+  }
+  claimCell(startCell);
+
+  // Центрируем камеру на столице игрока
+  const canvas = document.getElementById('worldCanvas');
+  const pos = hexToPixel(startCell.x, startCell.y);
+  camX = canvas.width / 2 - pos.x;
+  camY = canvas.height / 2 - pos.y;
+
+  // Включаем 24ч щит новичка
+  state.shieldUntil = Date.now() + 24 * 3600 * 1000;
+  updateUI();
+  drawMap();
+}
+
+function claimCell(cell) {
+  cell.owner = 'player';
+  cell.ownerName = state.nationName;
+  cell.ownerColor = state.color;
+  cell.garrison = 0;
+  const key = `${cell.x},${cell.y}`;
+  if (!state.sectors.includes(key)) state.sectors.push(key);
+}
+
+// Отрисовка гексагональной карты
+const canvas = document.getElementById('worldCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = canvas.parentElement.clientHeight;
+  drawMap();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function hexToPixel(gx, gy) {
+  const w = HEX_RADIUS * Math.sqrt(3);
+  const h = HEX_RADIUS * 1.5;
+  const x = gx * w + (gy % 2 === 1 ? w / 2 : 0) + 50;
+  const y = gy * h + 50;
+  return { x, y };
+}
+
+function drawHex(cx, cy, r, fill, stroke, lineWidth = 1) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    const px = cx + r * Math.cos(angle);
+    const py = cy + r * Math.sin(angle);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = lineWidth;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+}
+
+function drawMap() {
+  if (!mapData.length) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const terrainColors = {
+    sea: '#0c4a6e',
+    river: '#0284c7',
+    plain: '#1e293b',
+    forest: '#14532d',
+    mountain: '#475569'
+  };
+
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const cell = mapData[y][x];
+      const pos = hexToPixel(x, y);
+      const sx = pos.x + camX;
+      const sy = pos.y + camY;
+
+      if (sx < -40 || sx > canvas.width + 40 || sy < -40 || sy > canvas.height + 40) continue;
+
+      let fill = terrainColors[cell.terrain];
+      let stroke = '#334155';
+      let lw = 1;
+
+      if (cell.ownerColor) {
+        fill = cell.ownerColor + '66'; // полупрозрачный цвет державы поверх рельефа
+        stroke = cell.ownerColor;
+        lw = 2;
+      }
+      if (selectedCell && selectedCell.x === x && selectedCell.y === y) {
+        stroke = '#fbbf24';
+        lw = 3;
+      }
+
+      drawHex(sx, sy, HEX_RADIUS - 1, fill, stroke, lw);
+
+      // Иконки рельефа / столицы
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (cell.owner === 'player') {
+        ctx.fillText('🚩', sx, sy);
+      } else if (cell.owner) {
+        ctx.fillText('🏰', sx, sy);
+      } else if (cell.terrain === 'mountain') {
+        ctx.fillText('⛰️', sx, sy);
+      } else if (cell.terrain === 'forest') {
+        ctx.fillText('🌲', sx, sy);
+      } else if (cell.terrain === 'river') {
+        ctx.fillText('🌊', sx, sy);
+      }
+    }
+  }
+}
+
+// Управление перетаскиванием и кликом по карте
+canvas.addEventListener('pointerdown', e => {
+  isDragging = true;
+  dragStartX = e.clientX - camX;
+  dragStartY = e.clientY - camY;
+  canvas.dataset.clickX = e.clientX;
+  canvas.dataset.clickY = e.clientY;
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  camX = e.clientX - dragStartX;
+  camY = e.clientY - dragStartY;
+  drawMap();
+});
+
+canvas.addEventListener('pointerup', e => {
+  isDragging = false;
+  const dist = Math.hypot(e.clientX - canvas.dataset.clickX, e.clientY - canvas.dataset.clickY);
+  if (dist < 6) handleMapClick(e.clientX, e.clientY);
+});
+
+function handleMapClick(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = clientX - rect.left - camX;
+  const my = clientY - rect.top - camY;
+
+  let closest = null, minDist = HEX_RADIUS;
+  for (let y = 0; y < GRID_SIZE; y++) {
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const pos = hexToPixel(x, y);
+      const d = Math.hypot(mx - pos.x, my - pos.y);
+      if (d < minDist) { minDist = d; closest = mapData[y][x]; }
+    }
+  }
+  if (closest) openSectorCard(closest);
+}
+
+function openSectorCard(cell) {
+  selectedCell = cell;
+  drawMap();
+  const card = document.getElementById('sector-card');
+  document.getElementById('sc-title').innerText = `Сектор (${cell.x}, ${cell.y}) • ${cell.name}`;
+  
+  let info = `Владелец: <b>${cell.ownerName}</b><br>`;
+  info += `Бонус обороны: +${cell.defBonus}% • Ресурс: ${cell.resBonus}`;
+  if (cell.owner !== 'player') info += `<br>Гарнизон защиты: <b>${Math.round(cell.garrison * (1 + cell.defBonus/100))}</b> силы`;
+  document.getElementById('sc-stats').innerHTML = info;
+
+  const actions = document.getElementById('sc-actions');
+  actions.innerHTML = '';
+
+  if (cell.owner === 'player') {
+    actions.innerHTML = `<span style="color:var(--happy); font-size:12px;">✅ Ваша территория приносит доход в казну</span>`;
+  } else {
+    actions.innerHTML = `
+      <button class="btn btn-danger btn-sm" onclick="attackCell()">⚔️ Атаковать армией</button>
+      <button class="btn btn-stars btn-sm" onclick="airDropAttack()">✈️ Десант (15 ⭐)</button>
+    `;
+  }
+  card.style.display = 'block';
+}
+
+function closeSectorCard() {
+  selectedCell = null;
+  document.getElementById('sector-card').style.display = 'none';
+  drawMap();
+}
+
+// Расчет боевой мощи с учетом политики, общества и рельефа
+function getArmyPower(terrain = 'plain') {
+  let base = state.units.inf * 10 + state.units.tank * 35 + state.units.navy * 40 + state.units.air * 60 + state.bonusPower;
+  if (terrain === 'mountain') {
+    // Танки не эффективны в горах
+    base -= state.units.tank * 25;
+  }
+  if (terrain === 'sea' && state.units.navy === 0 && state.units.air === 0) {
+    return 0; // Без флота и авиации море не перейти
+  }
+  if (state.gov === 'autocracy') base *= 1.25;
+  if (getHappiness() < 30) base *= 0.5; // Штраф за бунты в стране
+  return Math.max(0, Math.round(base));
+}
+
+function attackCell() {
+  if (!selectedCell) return;
+  const myPower = getArmyPower(selectedCell.terrain);
+  if (selectedCell.terrain === 'sea' && state.units.navy === 0 && state.units.air === 0) {
+    alert("Для захвата морского сектора постройте Морской флот или Авиацию во вкладке «Армия»!");
+    return;
+  }
+  const enemyPower = Math.round(selectedCell.garrison * (1 + selectedCell.defBonus / 100));
+
+  if (myPower > enemyPower) {
+    const prevOwner = selectedCell.ownerName;
+    claimCell(selectedCell);
+    state.gold += 100;
+    addNews(`⚔️ ${state.nationName} захватила сектор (${selectedCell.x}, ${selectedCell.y}) у державы ${prevOwner}!`);
+    openSectorCard(selectedCell);
+    updateUI();
+  } else {
+    // Потери при неудачной атаке
+    state.units.inf = Math.max(1, Math.floor(state.units.inf * 0.7));
+    alert(`Поражение! Ваша сила с учетом рельефа (${myPower}) меньше обороны (${enemyPower}). Наймите больше войск или используйте авиадесант!`);
+    updateUI();
+  }
+}
+
+function airDropAttack() {
+  if (!selectedCell) return;
+  // В реальной версии здесь вызов tg.openInvoice(...)
+  if (confirm("Активировать Стратегический десант за 15 Telegram Stars? (Игнорирует рельеф и мгновенно захватывает сектор)")) {
+    claimCell(selectedCell);
+    addNews(`✈️ Элитный десант державы ${state.nationName} занял сектор (${selectedCell.x}, ${selectedCell.y})!`);
+    openSectorCard(selectedCell);
+    updateUI();
+  }
+}
+
+// Экономика, налоги и общество
+function getHappiness() {
+  let h = 100 - (state.tax - 10) * 1.5 + (state.buildings.social - 1) * 8;
+  if (state.gov === 'democracy') h += 10;
+  if (state.gov === 'autocracy') h -= 15;
+  return Math.max(5, Math.min(100, Math.round(h)));
+}
+
+function getGoldIncome() {
+  let inc = (state.buildings.factory * 12 + state.sectors.length * 8) * (state.tax / 20);
+  if (state.gov === 'democracy') inc *= 1.3;
+  if (getHappiness() < 30) inc *= 0.5; // Забастовки
+  return Math.round(inc);
+}
+
+function getOilIncome() {
+  let inc = state.buildings.oil * 5;
+  if (state.gov === 'technocracy') inc *= 1.35;
+  return Math.round(inc);
+}
+
+function updateTax(val) {
+  state.tax = parseInt(val);
+  document.getElementById('tax-val').innerText = state.tax + '%';
+  updateUI();
+}
+
+function changeGov() {
+  state.gov = document.getElementById('gov-select').value;
+  addNews(`🏛️ В державе ${state.nationName} проведена политическая реформа!`);
+  updateUI();
+}
+
+function upgradeBuilding(type) {
+  const costs = {
+    factory: state.buildings.factory * 250,
+    oil: state.buildings.oil * 300,
+    social: state.buildings.social * 200
+  };
+  if (state.gold >= costs[type]) {
+    state.gold -= costs[type];
+    state.buildings[type]++;
+    updateUI();
+  } else {
+    alert("Недостаточно золота в казне!");
+  }
+}
+
+function buyUnit(type) {
+  const cfg = {
+    inf: { g: 80, o: 0 },
+    tank: { g: 200, o: 30 },
+    navy: { g: 250, o: 40 },
+    air: { g: 400, o: 70 }
+  };
+  if (state.gold >= cfg[type].g && state.oil >= cfg[type].o) {
+    state.gold -= cfg[type].g;
+    state.oil -= cfg[type].o;
+    state.units[type]++;
+    updateUI();
+  } else {
+    alert("Не хватает золота или нефти!");
+  }
+}
+
+// Покупки за Telegram Stars (заготовка под реальный инвойс)
+function buyStarsItem(item, price) {
+  if (!confirm(`Подтвердить покупку за ${price} Telegram Stars?`)) return;
+
+  if (item === 'hyper') {
+    state.bonusPower += 300;
+    addNews(`🚀 ${state.nationName} приняла на вооружение гиперзвуковой комплекс!`);
+  } else if (item === 'shield') {
+    state.shieldUntil = Date.now() + 12 * 3600 * 1000;
+  } else if (item === 'happy') {
+    state.tax = 10;
+    document.getElementById('tax-slider').value = 10;
+  } else if (item === 'res') {
+    state.gold += 2500;
+    state.oil += 500;
+  }
+  updateUI();
+}
+
+function addNews(text) {
+  document.getElementById('news-ticker').innerText = text;
+}
+
+function updateUI() {
+  const happy = getHappiness();
+  const goldInc = getGoldIncome();
+
+  document.getElementById('ui-gold').innerText = Math.floor(state.gold);
+  document.getElementById('ui-gold-inc').innerText = `(+${goldInc}/с)`;
+  document.getElementById('ui-oil').innerText = Math.floor(state.oil);
+  document.getElementById('ui-happy').innerText = happy + '%';
+  document.getElementById('st-happy-val').innerText = happy + '%';
+
+  const stText = document.getElementById('st-status-text');
+  if (happy < 30) {
+    stText.innerText = "⚠️ Внимание! Массовые забастовки: доход и сила армии снижены на 50%!";
+    stText.style.color = "var(--danger)";
+  } else {
+    stText.innerText = "✅ Общество стабильно. Экономика и армия работают без штрафов.";
+    stText.style.color = "var(--happy)";
+  }
+
+  document.getElementById('ui-shield-badge').style.display = (state.shieldUntil > Date.now()) ? 'inline-block' : 'none';
+
+  // Здания
+  document.getElementById('bld-factory').innerText = state.buildings.factory;
+  document.getElementById('cost-factory').innerText = state.buildings.factory * 250;
+  document.getElementById('bld-oil').innerText = state.buildings.oil;
+  document.getElementById('cost-oil').innerText = state.buildings.oil * 300;
+  document.getElementById('bld-social').innerText = state.buildings.social;
+  document.getElementById('cost-social').innerText = state.buildings.social * 200;
+
+  // Армия
+  document.getElementById('army-power').innerText = getArmyPower('plain');
+  document.getElementById('unit-inf').innerText = state.units.inf;
+  document.getElementById('unit-tank').innerText = state.units.tank;
+  document.getElementById('unit-navy').innerText = state.units.navy;
+  document.getElementById('unit-air').innerText = state.units.air;
+
+  // Рейтинг
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const all = [
+    { name: state.nationName + " (Вы)", sectors: state.sectors.length, power: getArmyPower('plain'), isMe: true },
+    ...bots.map(b => ({ name: b.name, sectors: b.sectors, power: b.power, isMe: false }))
+  ].sort((a, b) => (b.sectors * 100 + b.power) - (a.sectors * 100 + a.power));
+
+  const list = document.getElementById('leaderboard-list');
+  list.innerHTML = all.map((p, i) => `
+    <div class="row" style="${p.isMe ? 'background:rgba(56,189,248,0.1); padding:8px; border-radius:8px;' : ''}">
+      <div class="row-info"><b>#${i+1} ${p.name}</b><div class="row-sub">Секторов: ${p.sectors} • Сила: ${p.power}</div></div>
+      <div style="font-weight:700; color:var(--gold)">${p.sectors * 100 + p.power} очков</div>
+    </div>
+  `).join('');
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+  if (tabId === 'map') resizeCanvas();
+}
+
+// Игровой тик (начисление ресурсов каждую секунду)
+setInterval(() => {
+  if (document.getElementById('start-modal').style.display === 'none') {
+    state.gold += getGoldIncome();
+    state.oil += getOilIncome();
+    updateUI();
+  }
+}, 1000);
+
+resizeCanvas();
+</script>
+</body>
+</html>
