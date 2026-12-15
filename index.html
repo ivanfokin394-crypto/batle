@@ -3,141 +3,156 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GLOBAL WARFARE 3D: ULTRA GRAPHICS</title>
+<title>FRONTIER DOMINION — 2D Тактическая Онлайн Стратегия</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body { background: #010308; color: #e2e8f0; font-family: 'Rajdhani', sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
-  #canvas-container { position: absolute; inset: 0; z-index: 1; }
+  body { background: #040914; color: #e2e8f0; font-family: 'Rajdhani', sans-serif; overflow: hidden; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-  /* Top HUD */
+  /* Верхняя панель ресурсов */
   .top-hud {
-    position: absolute; top: 10px; left: 10px; right: 10px; z-index: 10;
+    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10;
     display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; pointer-events: none;
   }
   .res-bar {
-    display: flex; gap: 8px; background: rgba(6, 11, 22, 0.88);
-    border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px;
-    padding: 6px 10px; backdrop-filter: blur(10px); pointer-events: auto;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.75);
+    display: flex; gap: 6px; background: rgba(7, 13, 26, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px;
+    padding: 5px 8px; backdrop-filter: blur(8px); pointer-events: auto;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.75);
   }
-  .res-item { display: flex; flex-direction: column; align-items: center; min-width: 52px; }
-  .res-val { font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700; color: #fff; }
-  .res-rate { font-size: 10px; color: #38bdf8; }
-  .res-lbl { font-size: 9px; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.5px; }
+  .res-item { display: flex; flex-direction: column; align-items: center; min-width: 48px; }
+  .res-val { font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800; color: #fff; }
+  .res-rate { font-size: 9px; color: #38bdf8; }
+  .res-lbl { font-size: 9px; text-transform: uppercase; color: #94a3b8; }
 
-  .status-pill {
-    background: rgba(15, 23, 42, 0.9); border: 1px solid #ef4444;
-    border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 700;
-    color: #fca5a5; display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  .online-badge {
+    background: rgba(7, 13, 26, 0.92); border: 1px solid #22c55e;
+    border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 700;
+    color: #86efac; display: flex; align-items: center; gap: 6px; pointer-events: auto;
   }
+  .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-  /* Sector Card */
+  /* Инфо-карточка выбранного сектора */
   .sector-card {
-    position: absolute; top: 68px; left: 10px; z-index: 10;
-    background: rgba(6, 11, 22, 0.92); border: 1px solid rgba(148, 163, 184, 0.35);
-    border-left: 3px solid #38bdf8; border-radius: 8px; padding: 10px 12px;
-    width: 240px; backdrop-filter: blur(10px); display: none;
+    position: absolute; top: 62px; left: 8px; z-index: 10;
+    background: rgba(7, 13, 26, 0.94); border: 1px solid rgba(148, 163, 184, 0.35);
+    border-left: 3px solid #38bdf8; border-radius: 8px; padding: 8px 10px;
+    width: 235px; backdrop-filter: blur(10px); display: none;
   }
-  .sector-card.enemy { border-left-color: #ef4444; }
-  .sector-card.player { border-left-color: #22c55e; }
-  .sector-title { font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 700; color: #fff; }
-  .sector-sub { font-size: 11px; color: #94a3b8; margin-bottom: 6px; }
-  .sector-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; }
-  .stat-box { background: rgba(30, 41, 59, 0.75); padding: 4px 6px; border-radius: 4px; }
+  .sector-title { font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; color: #fff; }
+  .sector-sub { font-size: 11px; color: #94a3b8; margin-bottom: 5px; }
+  .sector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px; }
+  .s-box { background: rgba(30, 41, 59, 0.8); padding: 3px 6px; border-radius: 4px; }
 
-  /* Combat Panel */
+  /* Боевая панель выбора оружия */
   .combat-panel {
-    position: absolute; bottom: 138px; left: 10px; right: 10px; z-index: 15;
-    background: rgba(12, 8, 16, 0.95); border: 1px solid #ef4444;
-    border-radius: 12px; padding: 10px; display: none;
-    box-shadow: 0 0 30px rgba(239, 68, 68, 0.4);
+    position: absolute; bottom: 132px; left: 8px; right: 8px; z-index: 15;
+    background: rgba(15, 8, 14, 0.96); border: 1px solid #ef4444;
+    border-radius: 12px; padding: 8px; display: none;
+    box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
   }
-  .combat-header {
+  .combat-head {
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 8px; font-family: 'Orbitron', sans-serif; font-size: 11px; color: #fca5a5;
+    margin-bottom: 6px; font-family: 'Orbitron', sans-serif; font-size: 10px; color: #fca5a5;
   }
-  .weapon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .wpn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .wpn-btn {
-    background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.3);
-    border-radius: 8px; padding: 6px 4px; color: #fff; text-align: center;
-    cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; gap: 2px;
+    background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 7px; padding: 5px 3px; color: #fff; text-align: center; cursor: pointer;
   }
-  .wpn-btn.active { border-color: #ef4444; background: rgba(127, 29, 29, 0.7); box-shadow: 0 0 12px rgba(239,68,68,0.45); }
+  .wpn-btn.active { border-color: #ef4444; background: rgba(127, 29, 29, 0.75); }
   .wpn-btn.nuke { border-color: #f59e0b; background: rgba(120, 53, 15, 0.55); }
-  .wpn-btn.nuke.active { border-color: #fbbf24; background: rgba(180, 83, 9, 0.85); box-shadow: 0 0 18px rgba(245,158,11,0.75); }
-  .wpn-name { font-size: 11px; font-weight: 700; }
-  .wpn-cost { font-size: 9px; color: #cbd5e1; }
+  .wpn-btn.nuke.active { border-color: #fbbf24; background: rgba(180, 83, 9, 0.9); }
+  .wpn-t { font-size: 11px; font-weight: 700; display: block; }
+  .wpn-c { font-size: 9px; color: #cbd5e1; display: block; }
+
+  .slider-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; color: #e2e8f0;
+  }
+  .slider-row input { flex: 1; accent-color: #ef4444; }
+
+  .action-btns { display: flex; gap: 6px; margin-top: 6px; }
   .fire-btn {
-    margin-top: 8px; width: 100%; padding: 8px; border: none; border-radius: 8px;
+    flex: 2; padding: 7px; border: none; border-radius: 7px;
     background: linear-gradient(90deg, #dc2626, #991b1b); color: #fff;
-    font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 12px;
-    letter-spacing: 1px; cursor: pointer;
+    font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 11px; cursor: pointer;
   }
   .fire-btn.nuke-mode { background: linear-gradient(90deg, #f59e0b, #b45309); color: #000; }
+  .build-post-btn {
+    flex: 1; padding: 7px; border: 1px solid #38bdf8; border-radius: 7px;
+    background: rgba(14, 116, 144, 0.4); color: #bae6fd;
+    font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 10px; cursor: pointer;
+  }
 
-  /* Bottom Unit & Tech Cards */
+  /* Нижняя панель плашек юнитов и экономики */
   .bottom-dock {
-    position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 10;
-    display: flex; flex-direction: column; gap: 6px;
+    position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 10;
+    display: flex; flex-direction: column; gap: 5px;
   }
-  .tabs { display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 5px; }
   .tab-btn {
-    flex: 1; background: rgba(10, 15, 28, 0.92); border: 1px solid rgba(56, 189, 248, 0.35);
-    color: #94a3b8; padding: 6px; border-radius: 8px; font-family: 'Orbitron', sans-serif;
-    font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+    flex: 1; background: rgba(7, 13, 26, 0.92); border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #94a3b8; padding: 5px; border-radius: 7px; font-family: 'Orbitron', sans-serif;
+    font-size: 10px; font-weight: 700; cursor: pointer; text-align: center;
   }
-  .tab-btn.active { background: rgba(14, 116, 144, 0.55); border-color: #38bdf8; color: #fff; }
-  
-  .cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .tab-btn.active { background: rgba(14, 116, 144, 0.6); border-color: #38bdf8; color: #fff; }
+
+  .cards-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .unit-card {
-    background: rgba(6, 11, 22, 0.94); border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 10px; padding: 7px 6px; display: flex; flex-direction: column;
-    justify-content: space-between; cursor: pointer; transition: transform 0.1s;
+    background: rgba(7, 13, 26, 0.95); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 9px; padding: 6px 5px; display: flex; flex-direction: column;
+    justify-content: space-between; cursor: pointer;
   }
   .unit-card:active { transform: scale(0.96); }
-  .unit-card.nuke-card { border-color: rgba(245, 158, 11, 0.65); }
+  .unit-card.nuke-card { border-color: rgba(245, 158, 11, 0.7); }
   .u-head { display: flex; justify-content: space-between; align-items: center; }
-  .u-icon { font-size: 16px; }
-  .u-count { font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700; color: #38bdf8; }
-  .u-title { font-size: 11px; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+  .u-icon { font-size: 15px; }
+  .u-count { font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800; color: #38bdf8; }
+  .u-title { font-size: 11px; font-weight: 700; color: #f8fafc; margin-top: 1px; }
   .u-stat { font-size: 9px; color: #94a3b8; }
   .u-price {
-    margin-top: 4px; background: rgba(30, 41, 59, 0.9); border-radius: 5px;
-    padding: 3px 4px; font-size: 9px; font-weight: 700; color: #fbbf24; text-align: center;
+    margin-top: 3px; background: rgba(30, 41, 59, 0.95); border-radius: 4px;
+    padding: 2px 3px; font-size: 9px; font-weight: 700; color: #fbbf24; text-align: center;
   }
 
-  /* Log Toast */
+  /* Лог событий и список игроков */
   .battle-log {
-    position: absolute; top: 68px; right: 10px; z-index: 10; width: 210px;
+    position: absolute; top: 62px; right: 8px; z-index: 10; width: 205px;
     display: flex; flex-direction: column; gap: 4px; pointer-events: none;
   }
   .log-msg {
-    background: rgba(10, 15, 28, 0.9); border-right: 3px solid #38bdf8;
-    padding: 5px 8px; border-radius: 6px; font-size: 11px; color: #e2e8f0;
-    animation: fadeIn 0.2s ease;
+    background: rgba(7, 13, 26, 0.9); border-right: 3px solid #38bdf8;
+    padding: 4px 7px; border-radius: 5px; font-size: 10px; color: #e2e8f0;
   }
   .log-msg.warn { border-right-color: #ef4444; color: #fecaca; }
   .log-msg.nuke { border-right-color: #f59e0b; color: #fde68a; font-weight: 700; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
+
+  .players-modal {
+    position: absolute; top: 55px; right: 8px; z-index: 25; width: 230px;
+    background: rgba(7, 13, 26, 0.96); border: 1px solid #38bdf8;
+    border-radius: 10px; padding: 10px; display: none;
+  }
+  .p-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
 </style>
 </head>
 <body>
 
-<div id="canvas-container"></div>
+<canvas id="mapCanvas"></canvas>
 
 <div class="top-hud">
   <div class="res-bar">
     <div class="res-item">
-      <span class="res-val" id="res-gold">450</span>
-      <span class="res-rate" id="rate-gold">+8/с</span>
+      <span class="res-val" id="res-gold">500</span>
+      <span class="res-rate" id="rate-gold">+6/с</span>
       <span class="res-lbl">Бюджет</span>
     </div>
     <div class="res-item">
-      <span class="res-val" id="res-oil">180</span>
-      <span class="res-rate" id="rate-oil">+3/с</span>
+      <span class="res-val" id="res-oil">160</span>
+      <span class="res-rate" id="rate-oil">+2/с</span>
       <span class="res-lbl">Нефть</span>
     </div>
     <div class="res-item">
@@ -156,49 +171,63 @@
       <span class="res-lbl">Звёзды</span>
     </div>
   </div>
-  <div class="status-pill">
-    <span>☠️ ХАРДКОР ИИ</span>
-    <span id="territories-count">Секторов: 1/14</span>
+
+  <div class="online-badge" onclick="togglePlayersModal()">
+    <span class="dot-live"></span>
+    <span id="online-count">Онлайн: 1</span>
+    <span>👥</span>
   </div>
+</div>
+
+<div class="players-modal" id="players-modal">
+  <div style="font-family:'Orbitron'; font-size:11px; color:#38bdf8; margin-bottom:6px;">🌍 ИГРОКИ НА КАРТЕ</div>
+  <div id="players-list"></div>
 </div>
 
 <div class="sector-card" id="sector-card">
   <div class="sector-title" id="sec-name">Сектор</div>
   <div class="sector-sub" id="sec-owner">Владелец: Нейтрал</div>
-  <div class="sector-stats">
-    <div class="stat-box">🛡️ Оборона: <b id="sec-def">100</b></div>
-    <div class="stat-box">⚔️ Гарнизон: <b id="sec-army">50</b></div>
-    <div class="stat-box">🌊 Тип: <b id="sec-type">Суша</b></div>
-    <div class="stat-box">☢️ Радиация: <b id="sec-rad">0%</b></div>
+  <div class="sector-grid">
+    <div class="s-box">🛡️ Оборона: <b id="sec-def">100</b></div>
+    <div class="s-box">⚔️ Гарнизон: <b id="sec-army">50</b></div>
+    <div class="s-box">⛰️ Рельеф: <b id="sec-terrain">Равнина</b></div>
+    <div class="s-box">🏰 Укреп: <b id="sec-fort">Нет</b></div>
   </div>
 </div>
 
 <div class="battle-log" id="battle-log"></div>
 
 <div class="combat-panel" id="combat-panel">
-  <div class="combat-header">
-    <span>🎯 ВЫБОР ОРУЖИЯ ДЛЯ УДАРА</span>
+  <div class="combat-head">
+    <span>🎯 ТАКТИЧЕСКИЙ УДАР ПО СЕКТОРУ</span>
     <span id="selected-wpn-info" style="color:#fff;">Пехота</span>
   </div>
-  <div class="weapon-grid">
+  <div class="wpn-row">
     <div class="wpn-btn active" onclick="selectWeapon('infantry', this)">
-      <span class="wpn-name">🪖 Пехота</span>
-      <span class="wpn-cost">Штурм / Без топлива</span>
+      <span class="wpn-t">🪖 Пехота</span>
+      <span class="wpn-c">Без нефти</span>
     </div>
     <div class="wpn-btn" onclick="selectWeapon('tanks', this)">
-      <span class="wpn-name">🛡️ Танки</span>
-      <span class="wpn-cost">Прорыв / -15 Нефти</span>
+      <span class="wpn-t">🛡️ Танки</span>
+      <span class="wpn-c">-15 Нефти</span>
     </div>
     <div class="wpn-btn" onclick="selectWeapon('fleet', this)">
-      <span class="wpn-name">🚢 Флот</span>
-      <span class="wpn-cost">Морской удар / -25 Нефти</span>
+      <span class="wpn-t">🚢 Флот</span>
+      <span class="wpn-c">Море/Берег -25🛢️</span>
     </div>
     <div class="wpn-btn nuke" onclick="selectWeapon('nuke', this)">
-      <span class="wpn-name">☢️ Атомная</span>
-      <span class="wpn-cost">Уничтожение / 1 Бомба</span>
+      <span class="wpn-t">☢️ Атомная</span>
+      <span class="wpn-c">1 Бомба</span>
     </div>
   </div>
-  <button class="fire-btn" id="fire-btn" onclick="executeAttack()">НАНЕСТИ УДАР ВЫБРАННЫМ ОРУЖИЕМ</button>
+  <div class="slider-row" id="commit-row">
+    <span>Доля войск в атаку: <b id="commit-val" style="color:#fbbf24;">50%</b></span>
+    <input type="range" min="20" max="100" step="10" value="50" oninput="document.getElementById('commit-val').innerText=this.value+'%'">
+  </div>
+  <div class="action-btns">
+    <button class="fire-btn" id="fire-btn" onclick="executeAttack()">АТАКОВАТЬ СЕКТОР</button>
+    <button class="build-post-btn" id="fort-btn" onclick="buildFort()" style="display:none;">🏰 ДОТ (250💰 80⚙️)</button>
+  </div>
 </div>
 
 <div class="bottom-dock">
@@ -207,11 +236,12 @@
     <div class="tab-btn" onclick="switchTab('infra', this)">🏭 ЭКОНОМИКА И УРАН</div>
   </div>
 
+  <!-- Отдельные плашки родов войск -->
   <div class="cards-row" id="tab-army">
     <div class="unit-card" onclick="buyUnit('infantry')">
-      <div class="u-head"><span class="u-icon">🪖</span><span class="u-count" id="cnt-infantry">12</span></div>
+      <div class="u-head"><span class="u-icon">🪖</span><span class="u-count" id="cnt-infantry">15</span></div>
       <div class="u-title">Пехота</div>
-      <div class="u-stat">Атака: 10 | Содерж: -0.5💰</div>
+      <div class="u-stat">Атака: 10 | Содерж: -0.4💰</div>
       <div class="u-price">120💰 20⚙️</div>
     </div>
 
@@ -237,6 +267,7 @@
     </div>
   </div>
 
+  <!-- Плашки экономики -->
   <div class="cards-row" id="tab-infra" style="display:none;">
     <div class="unit-card" onclick="buildInfra('mine')">
       <div class="u-head"><span class="u-icon">⛏️</span><span class="u-count" id="lvl-mine">1</span></div>
@@ -270,36 +301,167 @@
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) { tg.expand(); }
+if (tg) tg.expand();
+
+// Профиль игрока из Telegram или гостевой
+const tgUser = tg?.initDataUnsafe?.user;
+const myId = tgUser ? 'tg_' + tgUser.id : 'guest_' + Math.floor(Math.random() * 90000 + 10000);
+const myName = tgUser ? (tgUser.first_name || 'Командир') : 'Игрок #' + myId.slice(-4);
+const palette = ['#22c55e', '#38bdf8', '#a855f7', '#ec4899', '#eab308', '#14b8a6', '#f97316'];
+const myColor = palette[Math.abs(myId.split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % palette.length];
+
+// Инициализация P2P-онлайн синхронизации (работает прямо на GitHub Pages без своего сервера)
+const gun = Gun(['https://gun-manhattan.herokuapp.com/gun', 'https://peer.wallie.io/gun']);
+const room = gun.get('frontier_dominion_world_v1');
 
 const state = {
-  gold: 450,
-  oil: 180,
+  gold: 500,
+  oil: 160,
   steel: 120,
   uranium: 0,
   stars: 5,
-  units: { infantry: 12, tanks: 3, fleet: 1, nuke: 0 },
+  units: { infantry: 15, tanks: 3, fleet: 1, nuke: 0 },
   infra: { mine: 1, rig: 1, centrifuge: 0 },
   selectedSectorId: null,
-  selectedWeapon: 'infantry'
+  selectedWeapon: 'infantry',
+  onlinePlayers: {}
 };
 
-const sectorsData = [
-  { id: 0, name: "Центральный Штаб", owner: "player", def: 180, army: 140, coastal: true, rad: 0, lat: 55, lon: 37 },
-  { id: 1, name: "Северный Фьорд", owner: "enemy", def: 160, army: 130, coastal: true, rad: 0, lat: 64, lon: 25 },
-  { id: 2, name: "Балтийский Бастион", owner: "enemy", def: 190, army: 155, coastal: true, rad: 0, lat: 54, lon: 18 },
-  { id: 3, name: "Уральский Хребет", owner: "enemy", def: 240, army: 190, coastal: false, rad: 0, lat: 58, lon: 60 },
-  { id: 4, name: "Черноморский Порт", owner: "enemy", def: 210, army: 170, coastal: true, rad: 0, lat: 44, lon: 34 },
-  { id: 5, name: "Сибирский Рудник", owner: "enemy", def: 280, army: 220, coastal: false, rad: 0, lat: 62, lon: 85 },
-  { id: 6, name: "Скандинавский Щит", owner: "enemy", def: 250, army: 200, coastal: true, rad: 0, lat: 61, lon: 10 },
-  { id: 7, name: "Атлантический Рубеж", owner: "enemy", def: 300, army: 250, coastal: true, rad: 0, lat: 48, lon: -4 },
-  { id: 8, name: "Средиземный Узел", owner: "enemy", def: 290, army: 240, coastal: true, rad: 0, lat: 38, lon: 15 },
-  { id: 9, name: "Каспийская Нефть", owner: "enemy", def: 320, army: 270, coastal: true, rad: 0, lat: 41, lon: 50 },
-  { id: 10, name: "Восточный Арсенал", owner: "enemy", def: 360, army: 310, coastal: true, rad: 0, lat: 43, lon: 131 },
-  { id: 11, name: "Аляскинский Пост", owner: "enemy", def: 390, army: 330, coastal: true, rad: 0, lat: 64, lon: -150 },
-  { id: 12, name: "Цитадель Запада", owner: "enemy", def: 450, army: 380, coastal: true, rad: 0, lat: 40, lon: -75 },
-  { id: 13, name: "Тихоокеанский Полигон", owner: "enemy", def: 520, army: 450, coastal: true, rad: 0, lat: 35, lon: 139 }
+// Плоская гексагональная карта (42 сектора: континенты, горы, реки, моря и порты)
+const COLS = 8, ROWS = 6;
+const sectors = [];
+const terrainTypes = [
+  { type: 'sea', name: 'Открытое море', defBonus: 0.8, color: '#082f49', border: '#0284c7' },
+  { type: 'plain', name: 'Равнина', defBonus: 1.0, color: '#143326', border: '#22c55e' },
+  { type: 'forest', name: 'Лесной массив', defBonus: 1.25, color: '#0f291e', border: '#15803d' },
+  { type: 'mountain', name: 'Горный хребет', defBonus: 1.55, color: '#27272a', border: '#71717a' }
 ];
+
+// Генерация детерминированной карты мира (одинаковой для всех игроков онлайн)
+function seededRand(seed) {
+  const x = Math.sin(seed * 999.13) * 10000;
+  return x - Math.floor(x);
+}
+
+let idCounter = 0;
+for (let r = 0; r < ROWS; r++) {
+  for (let c = 0; c < COLS; c++) {
+    const idx = idCounter++;
+    const rnd = seededRand(idx + 17);
+    let tIdx = 1;
+    // Морские проливы по краям и в центре
+    if ((c === 0 || c === COLS - 1) && rnd < 0.65) tIdx = 0;
+    else if (c === 3 && (r === 2 || r === 3)) tIdx = 0;
+    else if (rnd < 0.18) tIdx = 0;
+    else if (rnd < 0.52) tIdx = 1;
+    else if (rnd < 0.80) tIdx = 2;
+    else tIdx = 3;
+
+    const t = terrainTypes[tIdx];
+    const isBot = t.type !== 'sea' && seededRand(idx + 91) > 0.45;
+
+    sectors.push({
+      id: idx,
+      col: c,
+      row: r,
+      name: t.type === 'sea' ? `Акватория ${c+1}-${r+1}` : `Сектор ${String.fromCharCode(65+r)}${c+1}`,
+      terrain: t.type,
+      terrainName: t.name,
+      defBonus: t.defBonus,
+      baseColor: t.color,
+      ownerId: isBot ? 'bot_' + (idx % 4) : 'neutral',
+      ownerName: isBot ? ['Альянс Севера', 'Железный Блок', 'Южный Синдикат', 'Восточный Пакт'][idx % 4] : 'Нейтральная зона',
+      ownerColor: isBot ? '#ef4444' : '#475569',
+      def: t.type === 'sea' ? 60 : Math.round((110 + idx * 5) * t.defBonus),
+      army: t.type === 'sea' ? 50 : (90 + idx * 4),
+      fort: false,
+      rad: 0
+    });
+  }
+}
+
+// Высадка игрока на стартовый сухопутный сектор
+const spawnCandidates = sectors.filter(s => s.terrain !== 'sea');
+const mySpawn = spawnCandidates[Math.abs(myId.charCodeAt(myId.length - 1)) % spawnCandidates.length];
+mySpawn.ownerId = myId;
+mySpawn.ownerName = myName;
+mySpawn.ownerColor = myColor;
+mySpawn.def = 180;
+mySpawn.army = 140;
+
+// Синхронизация секторов с онлайн-сетью
+room.get('sectors').map().on((data, key) => {
+  if (!data || !data.ownerId) return;
+  const sec = sectors[parseInt(key)];
+  if (!sec) return;
+  // Не перезаписываем свой только что сделанный ход устаревшим пакетом
+  if (data.updatedAt && (!sec.updatedAt || data.updatedAt > sec.updatedAt)) {
+    sec.ownerId = data.ownerId;
+    sec.ownerName = data.ownerName;
+    sec.ownerColor = data.ownerColor;
+    sec.def = data.def;
+    sec.army = data.army;
+    sec.fort = !!data.fort;
+    sec.rad = data.rad || 0;
+    sec.updatedAt = data.updatedAt;
+    if (state.selectedSectorId === sec.id) selectSector(sec.id);
+  }
+});
+
+// Публикация своего стартового сектора и присутствия
+function syncSector(sec) {
+  sec.updatedAt = Date.now();
+  room.get('sectors').get(String(sec.id)).put({
+    ownerId: sec.ownerId,
+    ownerName: sec.ownerName,
+    ownerColor: sec.ownerColor,
+    def: sec.def,
+    army: sec.army,
+    fort: sec.fort,
+    rad: sec.rad,
+    updatedAt: sec.updatedAt
+  });
+}
+syncSector(mySpawn);
+
+room.get('players').map().on((p, id) => {
+  if (!p || !p.name) return;
+  if (Date.now() - p.lastSeen < 25000) {
+    state.onlinePlayers[id] = p;
+  } else {
+    delete state.onlinePlayers[id];
+  }
+  renderPlayersList();
+});
+
+function heartbeat() {
+  const mySecs = sectors.filter(s => s.ownerId === myId).length;
+  room.get('players').get(myId).put({
+    name: myName,
+    color: myColor,
+    sectors: mySecs,
+    lastSeen: Date.now()
+  });
+}
+heartbeat();
+setInterval(heartbeat, 5000);
+
+function renderPlayersList() {
+  const list = Object.values(state.onlinePlayers);
+  document.getElementById('online-count').innerText = `Онлайн: ${Math.max(1, list.length)}`;
+  const box = document.getElementById('players-list');
+  box.innerHTML = list.map(p => `
+    <div class="p-row">
+      <span style="color:${p.color}; font-weight:700;">● ${p.name}</span>
+      <span>Секторов: ${p.sectors}</span>
+    </div>
+  `).join('');
+}
+
+function togglePlayersModal() {
+  const m = document.getElementById('players-modal');
+  m.style.display = m.style.display === 'block' ? 'none' : 'block';
+}
 
 function addLog(text, type = '') {
   const box = document.getElementById('battle-log');
@@ -311,461 +473,372 @@ function addLog(text, type = '') {
   setTimeout(() => { if (el.parentNode) el.remove(); }, 4500);
 }
 
-// --- HIGH-END GLSL SHADERS & 3D ENGINE ---
-const container = document.getElementById('canvas-container');
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.z = 16.2;
+// --- КАЧЕСТВЕННАЯ 2D ПЛОСКАЯ КАРТА (CANVAS + КАМЕРА + АНИМАЦИИ) ---
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+let width, height;
+let cam = { x: 0, y: 0, zoom: 1 };
+let drag = { active: false, sx: 0, sy: 0, moved: false };
+const projectiles = [];
+const explosions = [];
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
-container.appendChild(renderer.domElement);
-
-// Многослойный фрактальный рельеф (FBM) + карта ночных огней городов
-function generateUltraTextures() {
-  const w = 1536, h = 768;
-  const diffC = document.createElement('canvas'); diffC.width = w; diffC.height = h;
-  const dCtx = diffC.getContext('2d');
-
-  const bumpC = document.createElement('canvas'); bumpC.width = w; bumpC.height = h;
-  const bCtx = bumpC.getContext('2d');
-
-  const specC = document.createElement('canvas'); specC.width = w; specC.height = h;
-  const sCtx = specC.getContext('2d');
-
-  const dImg = dCtx.createImageData(w, h);
-  const bImg = bCtx.createImageData(w, h);
-  const sImg = sCtx.createImageData(w, h);
-
-  // Быстрый детерминированный шум
-  function hash(x, y) {
-    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-    return n - Math.floor(n);
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  if (cam.x === 0 && cam.y === 0) {
+    cam.x = width * 0.5 - 260;
+    cam.y = height * 0.45 - 190;
   }
-  function noise(x, y) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = x - ix, fy = y - iy;
-    const ux = fx * fx * (3 - 2 * fx);
-    const uy = fy * fy * (3 - 2 * fy);
-    const a = hash(ix, iy), b = hash(ix + 1, iy);
-    const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-  }
-  function fbm(x, y) {
-    let v = 0, amp = 0.5, freq = 1;
-    for (let i = 0; i < 5; i++) {
-      v += amp * noise(x * freq, y * freq);
-      freq *= 2.05;
-      amp *= 0.5;
-    }
-    return v;
-  }
+}
+window.addEventListener('resize', resize);
+resize();
 
-  for (let y = 0; y < h; y++) {
-    const lat = Math.abs(y - h * 0.5) / (h * 0.5);
-    for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-      // Бесшовная сферическая проекция по X
-      const nx = (x / w) * 8.0;
-      const ny = (y / h) * 4.5;
-      let hVal = fbm(nx + 3.2, ny + 1.4);
-      if (lat > 0.85) hVal += (lat - 0.85) * 3.5;
-
-      if (hVal > 0.49) {
-        // Суша с детализацией биомов и горных хребтов
-        const elev = Math.min(1, (hVal - 0.49) / 0.45);
-        const ridge = Math.abs(fbm(nx * 3.5, ny * 3.5) - 0.5) * 2.0;
-        let r, g, b;
-
-        if (lat > 0.83 || elev > 0.76) {
-          r = 225; g = 236; b = 248; // Ледники и вершины
-        } else if (elev > 0.48) {
-          r = 88 + ridge * 35; g = 80 + ridge * 30; b = 72 + ridge * 25; // Скалистые горы
-        } else if (lat > 0.22 && lat < 0.36 && elev < 0.35) {
-          r = 165; g = 138; b = 92; // Засушливые плато
-        } else if (elev > 0.18) {
-          r = 26 + ridge * 18; g = 68 + ridge * 24; b = 46 + ridge * 14; // Лесные массивы
-        } else {
-          r = 46; g = 92; b = 58; // Прибрежные долины
-        }
-
-        // Ночные огни мегаполисов вдоль побережья
-        if (elev > 0.02 && elev < 0.16 && hash(x, y) > 0.992) {
-          r = 255; g = 210; b = 110;
-        }
-
-        dImg.data[idx] = r; dImg.data[idx + 1] = g; dImg.data[idx + 2] = b; dImg.data[idx + 3] = 255;
-        const bumpV = Math.floor(80 + elev * 175);
-        bImg.data[idx] = bumpV; bImg.data[idx + 1] = bumpV; bImg.data[idx + 2] = bumpV; bImg.data[idx + 3] = 255;
-        sImg.data[idx] = 12; sImg.data[idx + 1] = 12; sImg.data[idx + 2] = 12; sImg.data[idx + 3] = 255;
-      } else {
-        // Глубина океана и шельф
-        const depth = Math.max(0, (0.49 - hVal) / 0.49);
-        const shelf = depth < 0.14 ? (1 - depth / 0.14) : 0;
-        dImg.data[idx] = Math.floor(4 + shelf * 16);
-        dImg.data[idx + 1] = Math.floor(24 + shelf * 58);
-        dImg.data[idx + 2] = Math.floor(58 + shelf * 75);
-        dImg.data[idx + 3] = 255;
-
-        bImg.data[idx] = 0; bImg.data[idx + 1] = 0; bImg.data[idx + 2] = 0; bImg.data[idx + 3] = 255;
-        sImg.data[idx] = 135; sImg.data[idx + 1] = 155; sImg.data[idx + 2] = 175; sImg.data[idx + 3] = 255;
-      }
-    }
-  }
-  dCtx.putImageData(dImg, 0, 0);
-  bCtx.putImageData(bImg, 0, 0);
-  sCtx.putImageData(sImg, 0, 0);
-
-  // Тактическая спутниковая сетка
-  dCtx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
-  dCtx.lineWidth = 1;
-  for (let gx = 0; gx < w; gx += 48) { dCtx.beginPath(); dCtx.moveTo(gx, 0); dCtx.lineTo(gx, h); dCtx.stroke(); }
-  for (let gy = 0; gy < h; gy += 48) { dCtx.beginPath(); dCtx.moveTo(0, gy); dCtx.lineTo(w, gy); dCtx.stroke(); }
-
-  return {
-    map: new THREE.CanvasTexture(diffC),
-    bump: new THREE.CanvasTexture(bumpC),
-    spec: new THREE.CanvasTexture(specC)
-  };
+const HEX_R = 38;
+function getHexCenter(col, row) {
+  const w = Math.sqrt(3) * HEX_R;
+  const h = 1.5 * HEX_R;
+  const x = col * w + (row % 2 === 1 ? w * 0.5 : 0);
+  const y = row * h;
+  return { x, y };
 }
 
-const tex = generateUltraTextures();
-const globeGroup = new THREE.Group();
-scene.add(globeGroup);
+function drawHexPath(cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = (Math.PI / 180) * (60 * i - 30);
+    const px = cx + r * Math.cos(angle);
+    const py = cy + r * Math.sin(angle);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
 
-// Планета с рельефом и бликами океана
-const earthMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(5, 96, 96),
-  new THREE.MeshPhongMaterial({
-    map: tex.map,
-    bumpMap: tex.bump,
-    bumpScale: 0.24,
-    specularMap: tex.spec,
-    specular: new THREE.Color(0x60a5fa),
-    shininess: 38
-  })
-);
-globeGroup.add(earthMesh);
+function isNeighbor(s1, s2) {
+  const p1 = getHexCenter(s1.col, s1.row);
+  const p2 = getHexCenter(s2.col, s2.row);
+  const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  return dist < HEX_R * 2.05;
+}
 
-// Шейдерное свечение атмосферы (Френель-эффект как в ААА-стратегиях)
-const atmoShaderMat = new THREE.ShaderMaterial({
-  vertexShader: `
-    varying vec3 vNormal;
-    void main() {
-      vNormal = normalize(normalMatrix * normal);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+function renderMap(time) {
+  ctx.fillStyle = '#030712';
+  ctx.fillRect(0, 0, width, height);
+
+  // Фоновая тактическая сетка
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  ctx.lineWidth = 1;
+  const step = 40 * cam.zoom;
+  for (let gx = cam.x % step; gx < width; gx += step) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, height); ctx.stroke();
+  }
+  for (let gy = cam.y % step; gy < height; gy += step) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(width, gy); ctx.stroke();
+  }
+
+  ctx.translate(cam.x, cam.y);
+  ctx.scale(cam.zoom, cam.zoom);
+
+  // Линии снабжения и границ
+  sectors.forEach(sec => {
+    const { x, y } = getHexCenter(sec.col, sec.row);
+    sec.px = x; sec.py = y;
+
+    drawHexPath(x, y, HEX_R - 1.5);
+
+    // Градиент рельефа + цвет владельца
+    const grad = ctx.createRadialGradient(x - 8, y - 8, 4, x, y, HEX_R);
+    if (sec.ownerId === 'neutral') {
+      grad.addColorStop(0, sec.baseColor);
+      grad.addColorStop(1, '#090d16');
+    } else {
+      grad.addColorStop(0, sec.ownerColor + '55');
+      grad.addColorStop(1, sec.baseColor);
     }
-  `,
-  fragmentShader: `
-    varying vec3 vNormal;
-    void main() {
-      float intensity = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-      gl_FragColor = vec4(0.15, 0.62, 1.0, 1.0) * intensity * 1.45;
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Рамка территории
+    ctx.lineWidth = sec.id === state.selectedSectorId ? 3 : 1.5;
+    ctx.strokeStyle = sec.id === state.selectedSectorId ? '#fbbf24' :
+                      (sec.ownerId !== 'neutral' ? sec.ownerColor : 'rgba(148,163,184,0.25)');
+    ctx.stroke();
+
+    // Детали рельефа (горы, волны, лес)
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    if (sec.terrain === 'mountain') {
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillText('⛰️', x, y - 12);
+    } else if (sec.terrain === 'sea') {
+      ctx.fillStyle = 'rgba(56,189,248,0.25)';
+      ctx.fillText('〰️', x, y - 12);
+    } else if (sec.terrain === 'forest') {
+      ctx.fillStyle = 'rgba(74,222,128,0.25)';
+      ctx.fillText('🌲', x, y - 12);
     }
-  `,
-  blending: THREE.AdditiveBlending,
-  side: THREE.BackSide,
-  transparent: true,
-  depthWrite: false
+
+    // Иконка укрепрайона или радиации
+    if (sec.rad > 0) {
+      ctx.fillText('☢️', x + 15, y - 8);
+    } else if (sec.fort) {
+      ctx.fillText('🏰', x + 15, y - 8);
+    }
+
+    // Численность гарнизона в центре гекса
+    ctx.font = 'bold 11px Orbitron, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(Math.round(sec.army + sec.def), x, y + 6);
+
+    // Код сектора
+    ctx.font = '9px Rajdhani, sans-serif';
+    ctx.fillStyle = 'rgba(226,232,240,0.7)';
+    ctx.fillText(sec.name.replace('Сектор ', '').replace('Акватория ', ''), x, y + 19);
+  });
+
+  // Анимация ракет / снарядов на плоской карте
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.t += p.speed;
+    const cx = p.x0 + (p.x1 - p.x0) * p.t;
+    const cy = p.y0 + (p.y1 - p.y0) * p.t - Math.sin(p.t * Math.PI) * (p.isNuke ? 75 : 30);
+
+    ctx.beginPath();
+    ctx.moveTo(p.x0, p.y0);
+    ctx.quadraticCurveTo((p.x0 + p.x1) * 0.5, (p.y0 + p.y1) * 0.5 - (p.isNuke ? 150 : 60), cx, cy);
+    ctx.strokeStyle = p.isNuke ? '#fbbf24' : '#38bdf8';
+    ctx.lineWidth = p.isNuke ? 3 : 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, p.isNuke ? 5 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+
+    if (p.t >= 1) {
+      projectiles.splice(i, 1);
+      p.onHit();
+    }
+  }
+
+  // Анимация взрывов
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const ex = explosions[i];
+    ex.r += ex.isNuke ? 2.4 : 1.4;
+    ex.alpha -= 0.03;
+    ctx.beginPath();
+    ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
+    ctx.fillStyle = ex.isNuke ? `rgba(251, 191, 36, ${ex.alpha})` : `rgba(239, 68, 68, ${ex.alpha})`;
+    ctx.fill();
+    if (ex.alpha <= 0) explosions.splice(i, 1);
+  }
+
+  ctx.restore();
+  requestAnimationFrame(renderMap);
+}
+requestAnimationFrame(renderMap);
+
+// Управление перетаскиванием карты и кликом по гексам
+canvas.addEventListener('pointerdown', e => {
+  drag.active = true;
+  drag.sx = e.clientX - cam.x;
+  drag.sy = e.clientY - cam.y;
+  drag.moved = false;
 });
-const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(5.42, 64, 64), atmoShaderMat);
-globeGroup.add(atmosphere);
-
-// Объёмные облака
-const cloudC = document.createElement('canvas'); cloudC.width = 512; cloudC.height = 256;
-const cCtx = cloudC.getContext('2d');
-for (let i = 0; i < 480; i++) {
-  const cx = Math.random() * 512, cy = Math.random() * 256, rad = 6 + Math.random() * 22;
-  const g = cCtx.createRadialGradient(cx, cy, 1, cx, cy, rad);
-  g.addColorStop(0, 'rgba(255,255,255,0.2)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  cCtx.fillStyle = g;
-  cCtx.beginPath(); cCtx.arc(cx, cy, rad, 0, Math.PI * 2); cCtx.fill();
-}
-const cloudMesh = new THREE.Mesh(
-  new THREE.SphereGeometry(5.06, 64, 64),
-  new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cloudC), transparent: true, opacity: 0.5, depthWrite: false })
-);
-globeGroup.add(cloudMesh);
-
-// Орбитальные тактические кольца вокруг планеты
-const orbitRing1 = new THREE.Mesh(
-  new THREE.RingGeometry(6.15, 6.18, 128),
-  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
-);
-orbitRing1.rotation.x = Math.PI / 2.3;
-scene.add(orbitRing1);
-
-// Звёздное небо и туманность
-const starGeo = new THREE.BufferGeometry();
-const starPos = [];
-for (let i = 0; i < 2200; i++) {
-  starPos.push((Math.random() - 0.5) * 220, (Math.random() - 0.5) * 220, (Math.random() - 0.5) * 220);
-}
-starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.28 })));
-
-// Кинематографичное освещение
-scene.add(new THREE.AmbientLight(0x1e293b, 1.4));
-const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
-sunLight.position.set(14, 9, 15);
-scene.add(sunLight);
-const rimLight = new THREE.DirectionalLight(0x0ea5e9, 0.9);
-rimLight.position.set(-14, -8, -10);
-scene.add(rimLight);
-
-function latLonToVec3(lat, lon, radius) {
-  const phi = (90 - lat) * (Math.PI / 180);
-  const theta = (lon + 180) * (Math.PI / 180);
-  return new THREE.Vector3(
-    -radius * Math.sin(phi) * Math.cos(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.sin(theta)
-  );
-}
-
-const sectorMeshes = [];
-const activeEffects = [];
-const missiles = [];
-
-sectorsData.forEach(sec => {
-  const pos = latLonToVec3(sec.lat, sec.lon, 5.1);
-  const group = new THREE.Group();
-  group.position.copy(pos);
-  group.lookAt(0, 0, 0);
-
-  // 3D-башня / командный бункер сектора
-  const baseGeo = new THREE.CylinderGeometry(0.14, 0.22, 0.22, 16);
-  baseGeo.rotateX(Math.PI / 2);
-  const mat = new THREE.MeshStandardMaterial({
-    color: sec.owner === 'player' ? 0x22c55e : 0xef4444,
-    emissive: sec.owner === 'player' ? 0x16a34a : 0xdc2626,
-    emissiveIntensity: 0.9,
-    metalness: 0.6,
-    roughness: 0.3
-  });
-  const marker = new THREE.Mesh(baseGeo, mat);
-  marker.userData = { sectorId: sec.id };
-  group.add(marker);
-
-  // Голографическое кольцо
-  const ringGeo = new THREE.RingGeometry(0.24, 0.32, 32);
-  const ringMat = new THREE.MeshBasicMaterial({
-    color: sec.owner === 'player' ? 0x4ade80 : 0xf87171,
-    side: THREE.DoubleSide
-  });
-  const ring = new THREE.Mesh(ringGeo, ringMat);
-  ring.position.z = -0.02;
-  group.add(ring);
-
-  globeGroup.add(group);
-  sectorMeshes.push({ id: sec.id, marker, ring, group });
+window.addEventListener('pointermove', e => {
+  if (!drag.active) return;
+  const nx = e.clientX - drag.sx;
+  const ny = e.clientY - drag.sy;
+  if (Math.hypot(nx - cam.x, ny - cam.y) > 5) drag.moved = true;
+  cam.x = nx; cam.y = ny;
+});
+window.addEventListener('pointerup', e => {
+  if (!drag.active) return;
+  drag.active = false;
+  if (!drag.moved) {
+    const wx = (e.clientX - cam.x) / cam.zoom;
+    const wy = (e.clientY - cam.y) / cam.zoom;
+    let closest = null, bestD = HEX_R;
+    sectors.forEach(s => {
+      const d = Math.hypot(wx - s.px, wy - s.py);
+      if (d < bestD) { bestD = d; closest = s; }
+    });
+    if (closest) selectSector(closest.id);
+  }
 });
 
-// Анимация полёта баллистической ракеты / ударной группы по дуге
-function launchProjectile(targetPos, isNuke, onImpact) {
-  const startSec = sectorsData.find(s => s.owner === 'player') || sectorsData[0];
-  const startMesh = sectorMeshes.find(m => m.id === startSec.id);
-  const p0 = startMesh.group.position.clone();
-  const p2 = targetPos.clone();
-  const mid = p0.clone().add(p2).multiplyScalar(0.5).normalize().multiplyScalar(isNuke ? 7.6 : 6.2);
-
-  const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
-  const points = curve.getPoints(40);
-  const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-  const lineMat = new THREE.LineBasicMaterial({
-    color: isNuke ? 0xfbbf24 : 0x38bdf8,
-    transparent: true,
-    opacity: 0.85
-  });
-  const trail = new THREE.Line(lineGeo, lineMat);
-  globeGroup.add(trail);
-
-  const warhead = new THREE.Mesh(
-    new THREE.SphereGeometry(isNuke ? 0.14 : 0.08, 12, 12),
-    new THREE.MeshBasicMaterial({ color: isNuke ? 0xfef08a : 0xffffff })
-  );
-  globeGroup.add(warhead);
-
-  missiles.push({ curve, warhead, trail, t: 0, speed: isNuke ? 0.022 : 0.035, isNuke, onImpact });
-}
-
-function spawnExplosion(vec3Pos, isNuke) {
-  const geo = new THREE.SphereGeometry(isNuke ? 0.26 : 0.11, 20, 20);
-  const mat = new THREE.MeshBasicMaterial({
-    color: isNuke ? 0xfbbf24 : 0xef4444,
-    transparent: true,
-    opacity: 0.95
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.copy(vec3Pos);
-  globeGroup.add(mesh);
-  activeEffects.push({ mesh, scale: 1, maxScale: isNuke ? 8.5 : 3.4, isNuke });
-}
-
-// Управление камерой и выбором секторов
-let isDragging = false, prevX = 0, prevY = 0, downTime = 0;
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-
-function onPointerDown(x, y) { isDragging = true; prevX = x; prevY = y; downTime = Date.now(); }
-function onPointerMove(x, y) {
-  if (!isDragging) return;
-  globeGroup.rotation.y += (x - prevX) * 0.006;
-  globeGroup.rotation.x = Math.max(-1.2, Math.min(1.2, globeGroup.rotation.x + (y - prevY) * 0.006));
-  prevX = x; prevY = y;
-}
-function onPointerUp(x, y) {
-  isDragging = false;
-  if (Date.now() - downTime < 220) {
-    mouse.x = (x / window.innerWidth) * 2 - 1;
-    mouse.y = -(y / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(mouse, camera);
-    const hits = raycaster.intersectObjects(sectorMeshes.map(s => s.marker));
-    if (hits.length > 0) selectSector(hits[0].object.userData.sectorId);
-  }
-}
-
-container.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
-window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
-window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
-container.addEventListener('touchstart', e => onPointerDown(e.touches[0].clientX, e.touches[0].clientY));
-window.addEventListener('touchmove', e => onPointerMove(e.touches[0].clientX, e.touches[0].clientY));
-window.addEventListener('touchend', () => onPointerUp(prevX, prevY));
-
-// --- БОЕВАЯ СИСТЕМА ---
+// --- ВЫБОР СЕКТОРА И БОЕВАЯ ЛОГИКА ---
 function selectSector(id) {
   state.selectedSectorId = id;
-  const sec = sectorsData.find(s => s.id === id);
+  const sec = sectors[id];
   const card = document.getElementById('sector-card');
   const combat = document.getElementById('combat-panel');
 
   card.style.display = 'block';
-  card.className = 'sector-card ' + sec.owner;
+  card.style.borderLeftColor = sec.ownerColor;
   document.getElementById('sec-name').innerText = sec.name;
-  document.getElementById('sec-owner').innerText = sec.owner === 'player' ? 'Владелец: ВЫ (Союз)' : 'Владелец: ВРАЖЕСКИЙ БЛОК';
+  document.getElementById('sec-owner').innerText = `Владелец: ${sec.ownerName}`;
   document.getElementById('sec-def').innerText = Math.round(sec.def);
   document.getElementById('sec-army').innerText = Math.round(sec.army);
-  document.getElementById('sec-type').innerText = sec.coastal ? 'Выход к морю' : 'Континент';
-  document.getElementById('sec-rad').innerText = sec.rad + '%';
+  document.getElementById('sec-terrain').innerText = sec.terrainName;
+  document.getElementById('sec-fort').innerText = sec.fort ? 'ДОТ (+50%)' : 'Нет';
 
-  combat.style.display = sec.owner === 'enemy' ? 'block' : 'none';
+  combat.style.display = 'block';
+  const isMine = sec.ownerId === myId;
+  document.getElementById('fire-btn').style.display = isMine ? 'none' : 'block';
+  document.getElementById('commit-row').style.display = isMine ? 'none' : 'flex';
+  document.getElementById('fort-btn').style.display = (isMine && !sec.fort && sec.terrain !== 'sea') ? 'block' : 'none';
 }
 
 function selectWeapon(type, btn) {
   state.selectedWeapon = type;
   document.querySelectorAll('.wpn-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-
-  const names = {
-    infantry: 'Пехота (Штурм)',
-    tanks: 'Танковая дивизия (-15 Нефти)',
-    fleet: 'Ударный Флот (-25 Нефти)',
+  const labels = {
+    infantry: 'Пехота (штурм)',
+    tanks: 'Танки (-15 Нефти)',
+    fleet: 'Корабли / Флот (-25 Нефти)',
     nuke: 'АТОМНАЯ БОМБА (1 шт.)'
   };
-  document.getElementById('selected-wpn-info').innerText = names[type];
-  const fireBtn = document.getElementById('fire-btn');
+  document.getElementById('selected-wpn-info').innerText = labels[type];
+  const fb = document.getElementById('fire-btn');
   if (type === 'nuke') {
-    fireBtn.classList.add('nuke-mode');
-    fireBtn.innerText = '☢️ ЗАПУСТИТЬ АТОМНУЮ БОМБУ';
+    fb.classList.add('nuke-mode');
+    fb.innerText = '☢️ НАНЕСТИ ЯДЕРНЫЙ УДАР';
+    document.getElementById('commit-row').style.display = 'none';
   } else {
-    fireBtn.classList.remove('nuke-mode');
-    fireBtn.innerText = 'НАНЕСТИ УДАР ВЫБРАННЫМ ОРУЖИЕМ';
+    fb.classList.remove('nuke-mode');
+    fb.innerText = 'АТАКОВАТЬ СЕКТОР';
+    const sec = sectors[state.selectedSectorId];
+    if (sec && sec.ownerId !== myId) document.getElementById('commit-row').style.display = 'flex';
   }
 }
 
-function executeAttack() {
-  if (state.selectedSectorId === null) return;
-  const sec = sectorsData.find(s => s.id === state.selectedSectorId);
-  if (!sec || sec.owner === 'player') return;
+function buildFort() {
+  const sec = sectors[state.selectedSectorId];
+  if (!sec || sec.ownerId !== myId || sec.fort) return;
+  if (state.gold < 250 || state.steel < 80) return addLog('Для ДОТа нужно 250💰 и 80⚙️!', 'warn');
+  state.gold -= 250; state.steel -= 80;
+  sec.fort = true;
+  sec.def += 120;
+  syncSector(sec);
+  selectSector(sec.id);
+  updateUI();
+  addLog(`🏰 В секторе ${sec.name} возведён укрепрайон!`);
+}
 
+function executeAttack() {
+  const sec = sectors[state.selectedSectorId];
+  if (!sec || sec.ownerId === myId) return;
+
+  // Проверка пограничной доступности (как в Territorial.io / OpenFront)
+  const mySectors = sectors.filter(s => s.ownerId === myId);
+  const canReach = mySectors.some(ms => isNeighbor(ms, sec)) || state.selectedWeapon === 'nuke' || state.selectedWeapon === 'fleet';
+  if (!canReach) {
+    return addLog('Атаковать можно только соседние сектора (или флотом/ракетой)!', 'warn');
+  }
+
+  const origin = mySectors[0] || sec;
   const wpn = state.selectedWeapon;
-  const secMesh = sectorMeshes.find(m => m.id === sec.id);
 
   if (wpn === 'nuke') {
-    if (state.units.nuke < 1) return addLog('Нет атомной бомбы! Соберите её в плашке войск.', 'warn');
+    if (state.units.nuke < 1) return addLog('Нет атомной бомбы! Купите в плашке войск.', 'warn');
     state.units.nuke -= 1;
     updateUI();
-    addLog(`🚀 Пуск МБР с ядерной боеголовкой по ${sec.name}...`, 'nuke');
-    launchProjectile(secMesh.group.position, true, () => {
-      sec.def = Math.max(10, Math.round(sec.def * 0.1));
-      sec.army = Math.max(15, Math.round(sec.army * 0.15));
-      sec.rad = Math.min(100, sec.rad + 75);
-      spawnExplosion(secMesh.group.position, true);
-      addLog(`☢️ ЯДЕРНЫЙ ВЗРЫВ в ${sec.name}! Оборона врага стёрта на 90%!`, 'nuke');
-      if (state.selectedSectorId === sec.id) selectSector(sec.id);
+    addLog(`🚀 Пуск ядерной ракеты по ${sec.name}...`, 'nuke');
+    projectiles.push({
+      x0: origin.px, y0: origin.py, x1: sec.px, y1: sec.py, t: 0, speed: 0.025, isNuke: true,
+      onHit: () => {
+        sec.def = Math.max(10, Math.round(sec.def * 0.1));
+        sec.army = Math.max(10, Math.round(sec.army * 0.1));
+        sec.fort = false;
+        sec.rad = 100;
+        explosions.push({ x: sec.px, y: sec.py, r: 8, alpha: 1, isNuke: true });
+        syncSector(sec);
+        if (state.selectedSectorId === sec.id) selectSector(sec.id);
+        addLog(`☢️ ЯДЕРНЫЙ УДАР! Защита ${sec.name} уничтожена на 90%!`, 'nuke');
+      }
     });
     return;
   }
 
+  const ratio = parseInt(document.querySelector('#commit-row input').value) / 100;
   let power = 0;
+
   if (wpn === 'infantry') {
-    if (state.units.infantry < 3) return addLog('Нужно минимум 3 отряда пехоты!', 'warn');
-    power = state.units.infantry * 9;
+    const sent = Math.floor(state.units.infantry * ratio);
+    if (sent < 2) return addLog('Слишком мало пехоты для атаки!', 'warn');
+    if (sec.terrain === 'sea' && state.units.fleet < 1) return addLog('Для высадки через море нужен хотя бы 1 корабль!', 'warn');
+    power = sent * 11;
   } else if (wpn === 'tanks') {
+    const sent = Math.max(1, Math.floor(state.units.tanks * ratio));
     if (state.units.tanks < 1) return addLog('Нет танков в строю!', 'warn');
+    if (sec.terrain === 'sea') return addLog('Танки не атакуют морские акватории!', 'warn');
     if (state.oil < 15) return addLog('Нужно 15 нефти для танкового удара!', 'warn');
     state.oil -= 15;
-    power = state.units.tanks * 44;
+    power = sent * (sec.terrain === 'mountain' ? 28 : 48); // В горах танки слабее
   } else if (wpn === 'fleet') {
-    if (!sec.coastal) return addLog('Флот бьёт только по прибрежным секторам!', 'warn');
-    if (state.units.fleet < 1) return addLog('Нет боевых кораблей!', 'warn');
+    if (state.units.fleet < 1) return addLog('Нет кораблей флота!', 'warn');
+    const nearWater = sec.terrain === 'sea' || sectors.some(n => n.terrain === 'sea' && isNeighbor(n, sec));
+    if (!nearWater) return addLog('Флот бьёт только по морю и прибрежным секторам!', 'warn');
     if (state.oil < 25) return addLog('Нужно 25 нефти для залпа флота!', 'warn');
     state.oil -= 25;
-    power = state.units.fleet * 88;
+    power = state.units.fleet * 90;
   }
 
   updateUI();
-  launchProjectile(secMesh.group.position, false, () => {
-    const enemyPower = sec.def + sec.army;
-    const damage = Math.round(power * (0.75 + Math.random() * 0.35));
-    spawnExplosion(secMesh.group.position, false);
+  projectiles.push({
+    x0: origin.px, y0: origin.py, x1: sec.px, y1: sec.py, t: 0, speed: 0.04, isNuke: false,
+    onHit: () => {
+      explosions.push({ x: sec.px, y: sec.py, r: 5, alpha: 0.9, isNuke: false });
+      const totalDefense = (sec.def + sec.army) * (sec.fort ? 1.5 : 1.0);
+      const dmg = Math.round(power * (0.8 + Math.random() * 0.35));
 
-    if (damage >= enemyPower) {
-      sec.owner = 'player';
-      sec.def = 80;
-      sec.army = 60;
-      state.stars += 1;
-      if (wpn === 'infantry') state.units.infantry = Math.max(1, state.units.infantry - 3);
-      if (wpn === 'tanks') state.units.tanks = Math.max(0, state.units.tanks - 1);
-      secMesh.marker.material.color.setHex(0x22c55e);
-      secMesh.marker.material.emissive.setHex(0x16a34a);
-      secMesh.ring.material.color.setHex(0x4ade80);
-      addLog(`✅ Сектор ${sec.name} захвачен! Награда: +1⭐`);
-    } else {
-      const split = Math.round(damage * 0.5);
-      sec.def = Math.max(0, sec.def - split);
-      sec.army = Math.max(10, sec.army - (damage - split));
-      if (wpn === 'infantry') state.units.infantry = Math.max(0, state.units.infantry - Math.ceil(sec.army / 45));
-      if (wpn === 'tanks') state.units.tanks = Math.max(0, state.units.tanks - 1);
-      if (wpn === 'fleet') state.units.fleet = Math.max(0, state.units.fleet - 1);
-      addLog(`⚔️ Атака отбита! Урон врагу: -${damage}, но мы понесли потери!`, 'warn');
+      if (dmg >= totalDefense) {
+        sec.ownerId = myId;
+        sec.ownerName = myName;
+        sec.ownerColor = myColor;
+        sec.def = 75;
+        sec.army = 60;
+        sec.fort = false;
+        state.stars += 1;
+        if (wpn === 'infantry') state.units.infantry = Math.max(1, state.units.infantry - 2);
+        if (wpn === 'tanks') state.units.tanks = Math.max(0, state.units.tanks - 1);
+        addLog(`✅ Сектор ${sec.name} захвачен! +1⭐`);
+      } else {
+        const half = Math.round(dmg * 0.5);
+        sec.def = Math.max(0, sec.def - half);
+        sec.army = Math.max(10, sec.army - (dmg - half));
+        if (wpn === 'infantry') state.units.infantry = Math.max(0, state.units.infantry - Math.ceil(totalDefense / 60));
+        if (wpn === 'tanks') state.units.tanks = Math.max(0, state.units.tanks - 1);
+        if (wpn === 'fleet') state.units.fleet = Math.max(0, state.units.fleet - 1);
+        addLog(`⚔️ Атака отбита! Нанесено ${dmg} урона, понесены потери!`, 'warn');
+      }
+      syncSector(sec);
+      updateUI();
+      if (state.selectedSectorId === sec.id) selectSector(sec.id);
     }
-    updateUI();
-    if (state.selectedSectorId === sec.id) selectSector(sec.id);
   });
 }
 
 function buyUnit(type) {
   if (type === 'infantry') {
-    if (state.gold < 120 || state.steel < 20) return addLog('Мало бюджета или стали!', 'warn');
+    if (state.gold < 120 || state.steel < 20) return addLog('Не хватает бюджета или стали!', 'warn');
     state.gold -= 120; state.steel -= 20; state.units.infantry += 1;
   } else if (type === 'tanks') {
-    if (state.gold < 350 || state.steel < 90 || state.oil < 40) return addLog('Не хватает ресурсов на танки!', 'warn');
+    if (state.gold < 350 || state.steel < 90 || state.oil < 40) return addLog('Мало ресурсов для танков!', 'warn');
     state.gold -= 350; state.steel -= 90; state.oil -= 40; state.units.tanks += 1;
   } else if (type === 'fleet') {
-    if (state.gold < 650 || state.steel < 180 || state.oil < 90) return addLog('Не хватает ресурсов на корабль!', 'warn');
+    if (state.gold < 650 || state.steel < 180 || state.oil < 90) return addLog('Мало ресурсов для флота!', 'warn');
     state.gold -= 650; state.steel -= 180; state.oil -= 90; state.units.fleet += 1;
   } else if (type === 'nuke') {
     if (state.gold < 3500 || state.steel < 800 || state.uranium < 150 || state.stars < 3) {
-      return addLog('Для Атомной бомбы нужно: 3500💰, 800⚙️, 150☢️ и 3⭐!', 'warn');
+      return addLog('Для ЯО нужно: 3500💰, 800⚙️, 150☢️ и 3⭐!', 'warn');
     }
     state.gold -= 3500; state.steel -= 800; state.uranium -= 150; state.stars -= 3;
     state.units.nuke += 1;
-    addLog('☢️ АТОМНАЯ БОМБА СОБРАНА И ГОТОВА К ПУСКУ!', 'nuke');
+    addLog('☢️ АТОМНАЯ БОМБА СОБРАНА!', 'nuke');
   }
   updateUI();
 }
@@ -778,7 +851,7 @@ function buildInfra(type) {
     if (state.gold < 400 || state.steel < 70) return addLog('Не хватает ресурсов на вышку!', 'warn');
     state.gold -= 400; state.steel -= 70; state.infra.rig += 1;
   } else if (type === 'centrifuge') {
-    if (state.gold < 1200 || state.steel < 300 || state.oil < 150) return addLog('Нужно 1200💰, 300⚙️, 150🛢️ для центрифуги!', 'warn');
+    if (state.gold < 1200 || state.steel < 300 || state.oil < 150) return addLog('Нужно 1200💰, 300⚙️, 150🛢️!', 'warn');
     state.gold -= 1200; state.steel -= 300; state.oil -= 150; state.infra.centrifuge += 1;
   }
   updateUI();
@@ -798,11 +871,11 @@ function switchTab(tab, btn) {
 }
 
 function updateUI() {
-  const playerSecs = sectorsData.filter(s => s.owner === 'player').length;
-  const upkeep = state.units.infantry * 0.5 + state.units.tanks * 2.5 + state.units.fleet * 5;
-  const goldRate = Math.max(1, (playerSecs * 6 - upkeep)).toFixed(1);
-  const oilRate = (state.infra.rig * 2.0 + playerSecs * 0.5).toFixed(1);
-  const steelRate = (state.infra.mine * 1.5 + playerSecs * 0.4).toFixed(1);
+  const mySecs = sectors.filter(s => s.ownerId === myId).length;
+  const upkeep = state.units.infantry * 0.4 + state.units.tanks * 2.2 + state.units.fleet * 4.5;
+  const goldRate = Math.max(1, mySecs * 5.5 - upkeep).toFixed(1);
+  const oilRate = (state.infra.rig * 2.0 + mySecs * 0.4).toFixed(1);
+  const steelRate = (state.infra.mine * 1.5 + mySecs * 0.4).toFixed(1);
   const uranRate = (state.infra.centrifuge * 1.2).toFixed(1);
 
   document.getElementById('res-gold').innerText = Math.floor(state.gold);
@@ -816,7 +889,6 @@ function updateUI() {
   document.getElementById('rate-steel').innerText = `+${steelRate}/с`;
   document.getElementById('rate-uranium').innerText = `+${uranRate}/с`;
 
-  document.getElementById('territories-count').innerText = `Секторов: ${playerSecs}/${sectorsData.length}`;
   document.getElementById('cnt-infantry').innerText = state.units.infantry;
   document.getElementById('cnt-tanks').innerText = state.units.tanks;
   document.getElementById('cnt-fleet').innerText = state.units.fleet;
@@ -827,85 +899,49 @@ function updateUI() {
   document.getElementById('lvl-centrifuge').innerText = state.infra.centrifuge;
 }
 
+// Экономика + рост обороны ботов
 setInterval(() => {
-  const playerSecs = sectorsData.filter(s => s.owner === 'player').length;
-  const upkeep = state.units.infantry * 0.5 + state.units.tanks * 2.5 + state.units.fleet * 5;
-  state.gold += Math.max(1, playerSecs * 6 - upkeep);
-  state.oil += state.infra.rig * 2.0 + playerSecs * 0.5;
-  state.steel += state.infra.mine * 1.5 + playerSecs * 0.4;
+  const mySecs = sectors.filter(s => s.ownerId === myId).length;
+  const upkeep = state.units.infantry * 0.4 + state.units.tanks * 2.2 + state.units.fleet * 4.5;
+  state.gold += Math.max(1, mySecs * 5.5 - upkeep);
+  state.oil += state.infra.rig * 2.0 + mySecs * 0.4;
+  state.steel += state.infra.mine * 1.5 + mySecs * 0.4;
   state.uranium += state.infra.centrifuge * 1.2;
 
   if (Math.random() < 0.25) {
-    const enemies = sectorsData.filter(s => s.owner === 'enemy');
-    if (enemies.length > 0) {
-      const target = enemies[Math.floor(Math.random() * enemies.length)];
-      target.army += 4; target.def += 3;
+    const bots = sectors.filter(s => s.ownerId.startsWith('bot_'));
+    if (bots.length > 0) {
+      const b = bots[Math.floor(Math.random() * bots.length)];
+      b.army += 3; b.def += 2;
     }
   }
   updateUI();
 }, 1000);
 
+// Контратаки ботов на приграничные сектора игрока
 setInterval(() => {
-  const playerSectors = sectorsData.filter(s => s.owner === 'player' && s.id !== 0);
-  if (playerSectors.length > 0 && Math.random() < 0.65) {
-    const target = playerSectors[Math.floor(Math.random() * playerSectors.length)];
-    target.def -= 45;
+  const mySecs = sectors.filter(s => s.ownerId === myId);
+  if (mySecs.length <= 1) return;
+  const borderSecs = mySecs.filter(ms => sectors.some(other => other.ownerId !== myId && isNeighbor(ms, other)));
+  if (borderSecs.length > 0 && Math.random() < 0.6) {
+    const target = borderSecs[Math.floor(Math.random() * borderSecs.length)];
+    target.def -= target.fort ? 25 : 50;
     if (target.def <= 0) {
-      target.owner = 'enemy'; target.def = 140; target.army = 120;
-      const m = sectorMeshes.find(x => x.id === target.id);
-      m.marker.material.color.setHex(0xef4444);
-      m.marker.material.emissive.setHex(0xdc2626);
-      m.ring.material.color.setHex(0xf87171);
-      addLog(`🚨 КОНТРАТАКА ВРАГА! Потерян сектор ${target.name}!`, 'warn');
+      target.ownerId = 'bot_0';
+      target.ownerName = 'Альянс Севера';
+      target.ownerColor = '#ef4444';
+      target.def = 130; target.army = 110; target.fort = false;
+      syncSector(target);
+      addLog(`🚨 КОНТРАТАКА! Враг отбил ${target.name}!`, 'warn');
     } else {
-      addLog(`⚠️ Враг обстрелял ${target.name}! Оборона: ${target.def}.`, 'warn');
+      syncSector(target);
+      addLog(`⚠️ Граница ${target.name} под огнём! Оборона: ${target.def}`, 'warn');
     }
     if (state.selectedSectorId === target.id) selectSector(target.id);
   }
-}, 18000);
-
-function animate() {
-  requestAnimationFrame(animate);
-  cloudMesh.rotation.y += 0.0005;
-  orbitRing1.rotation.z += 0.001;
-
-  // Анимация ракет и траекторий
-  for (let i = missiles.length - 1; i >= 0; i--) {
-    const m = missiles[i];
-    m.t += m.speed;
-    if (m.t >= 1) {
-      globeGroup.remove(m.warhead);
-      globeGroup.remove(m.trail);
-      missiles.splice(i, 1);
-      m.onImpact();
-    } else {
-      m.warhead.position.copy(m.curve.getPoint(m.t));
-    }
-  }
-
-  // Анимация ударных волн
-  for (let i = activeEffects.length - 1; i >= 0; i--) {
-    const ef = activeEffects[i];
-    ef.scale += ef.isNuke ? 0.18 : 0.12;
-    ef.mesh.scale.set(ef.scale, ef.scale, ef.scale);
-    ef.mesh.material.opacity -= 0.025;
-    if (ef.mesh.material.opacity <= 0) {
-      globeGroup.remove(ef.mesh);
-      activeEffects.splice(i, 1);
-    }
-  }
-
-  renderer.render(scene, camera);
-}
-
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+}, 16000);
 
 updateUI();
-animate();
 </script>
 </body>
 </html>
